@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { supabase } from "../lib/supabase";
+import { hydrate } from "../lib/store";
 import type { Session } from "@supabase/supabase-js";
 
 // Auth gate: send signed-out users to /login, signed-in users to the tabs.
@@ -11,6 +12,7 @@ export default function RootLayout() {
   const router = useRouter();
 
   useEffect(() => {
+    hydrate();
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
