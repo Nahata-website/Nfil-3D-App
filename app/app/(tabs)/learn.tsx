@@ -1,6 +1,7 @@
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
 import { useStore } from "../../lib/store";
@@ -19,6 +20,7 @@ const GUIDES: { title: string; sub: string; icon: any }[] = [
 export default function Learn() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const dark = useStore((s) => s.theme) === "dark";
 
   return (
@@ -30,7 +32,7 @@ export default function Learn() {
       >
         <Text style={[styles.title, { color: c.label }]}>Learn</Text>
 
-        <Pressable>
+        <Pressable onPress={() => router.push("/quiz")}>
           <Image source={dark ? QUIZ.dark : QUIZ.light} style={styles.quiz} contentFit="cover" transition={150} />
         </Pressable>
 

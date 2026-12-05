@@ -78,7 +78,7 @@ export default function Profile() {
           <Cell first icon="cart-outline" label="Cart" color="#F7D347" onPress={() => router.push("/cart")} />
           <Cell icon="cube-outline" label="My orders" color="#34C759" hint={orders} onPress={() => router.push("/orders")} />
           <Cell icon="location-outline" label="Addresses" color="#007AFF" onPress={() => router.push("/settings")} />
-          <Cell icon="trophy-outline" label="Rewards and quiz" color="#F7D347" onPress={() => router.push("/(tabs)/learn")} />
+          <Cell icon="trophy-outline" label="Rewards and quiz" color="#F7D347" onPress={() => router.push("/quiz")} />
           <Cell icon="heart-outline" label="Saved" color="#FF2D55" hint={savedCount} onPress={() => router.push("/(tabs)/shop")} />
         </View>
 
