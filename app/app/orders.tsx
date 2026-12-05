@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator } from "react-native";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { supabase, inr } from "../lib/supabase";
 import { useColors } from "../lib/theme";
 
@@ -8,6 +9,7 @@ type Order = { id: string; order_no: string; created_at: string; status: string;
 
 export default function Orders() {
   const c = useColors();
+  const router = useRouter();
   const { placed } = useLocalSearchParams<{ placed?: string }>();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,8 +42,8 @@ export default function Orders() {
           data={orders} keyExtractor={(o) => o.id}
           contentContainerStyle={{ padding: 16, gap: 12 }}
           renderItem={({ item }) => (
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <Pressable style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]} onPress={() => router.push(`/order/${item.id}`)}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                 <Text style={{ color: c.label, fontWeight: "700" }}>{item.order_no ?? "#" + item.id.slice(0, 8)}</Text>
                 <Text style={{ color: badge(item.status), fontWeight: "600", fontSize: 13 }}>
                   {item.status.replace(/_/g, " ")}
@@ -50,8 +52,11 @@ export default function Orders() {
               <Text style={{ color: c.label2, fontSize: 12, marginTop: 4 }}>
                 {new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · {item.payment_mode.toUpperCase()}
               </Text>
-              <Text style={{ color: c.label, fontWeight: "700", marginTop: 6 }}>{inr(item.total)}</Text>
-            </View>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
+                <Text style={{ color: c.label, fontWeight: "700" }}>{inr(item.total)}</Text>
+                <Ionicons name="chevron-forward" size={18} color={c.label2} />
+              </View>
+            </Pressable>
           )} />
       )}
     </View>

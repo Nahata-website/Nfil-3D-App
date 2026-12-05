@@ -5,6 +5,7 @@ import { inr } from "../lib/supabase";
 import { useStore, exSubtotal, gstAmount, grandTotal, toggleGst, clearCart, cartCount } from "../lib/store";
 import { useColors } from "../lib/theme";
 import { createOrder, startPayU } from "../lib/checkout";
+import { Ionicons } from "@expo/vector-icons";
 
 const DELIVERY = [
   { key: "standard", label: "Standard", sub: "2–3 days", fee: 0 },
@@ -16,13 +17,12 @@ const PAY = [
   { key: "cod", label: "Cash on delivery", sub: "Pay when it arrives" },
 ] as const;
 
-const ADDRESS = { name: "Suraj Rewadia", line: "Flat 302, Shivalik Residency, Satellite, Ahmedabad 380015", phone: "+91 ••••• ••210" };
-
 export default function Checkout() {
   const router = useRouter();
   const c = useColors();
   const cart = useStore((s) => s.cart);
   const gstOn = useStore((s) => s.gstOn);
+  const ADDRESS = useStore((s) => s.address);
   const count = useStore(cartCount);
   const [delivery, setDelivery] = useState("standard");
   const [pay, setPay] = useState<"upi" | "card" | "cod">("upi");
@@ -40,7 +40,7 @@ export default function Checkout() {
       const order = await createOrder({ cart, gstOn, deliveryFee: fee, payMethod: pay, address: ADDRESS });
       if (pay === "cod") {
         clearCart();
-        router.replace({ pathname: "/orders", params: { placed: order.id } });
+        router.replace({ pathname: "/success", params: { id: order.id, total: String(total), mode: "cod" } });
       } else {
         try { await startPayU(order.id); }
         catch (e: any) { Alert.alert("Payment", e.message ?? "Could not start payment"); }
@@ -62,9 +62,17 @@ export default function Checkout() {
       <Stack.Screen options={{ headerShown: true, title: "Checkout", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
         <Section title="DELIVER TO" c={c}>
-          <Text style={{ color: c.label, fontWeight: "600" }}>{ADDRESS.name}</Text>
-          <Text style={{ color: c.label2, marginTop: 2 }}>{ADDRESS.line}</Text>
-          <Text style={{ color: c.label2, marginTop: 2 }}>{ADDRESS.phone}</Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.label, fontWeight: "600" }}>{ADDRESS.name}</Text>
+              <Text style={{ color: c.label2, marginTop: 2 }}>{ADDRESS.line}</Text>
+              <Text style={{ color: c.label2, marginTop: 2 }}>{ADDRESS.phone}</Text>
+            </View>
+            <Pressable hitSlop={8} onPress={() => router.push("/address")} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+              <Ionicons name="create-outline" size={16} color={c.label} />
+              <Text style={{ color: c.label, fontWeight: "700", fontSize: 13 }}>Edit</Text>
+            </Pressable>
+          </View>
         </Section>
 
         <Section title="DELIVERY" c={c}>

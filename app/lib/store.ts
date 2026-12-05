@@ -12,14 +12,23 @@ export type CartLine = {
   qty: number;
 };
 
+export type Address = { name: string; line: string; phone: string };
+
 type State = {
   cart: CartLine[];
   gstOn: boolean;   // checkout: add 18% GST on top of the ex-GST subtotal
   theme: "light" | "dark";
   savedP: string[]; // wishlisted product ids
+  address: Address;
 };
 
-let state: State = { cart: [], gstOn: true, theme: "light", savedP: [] };
+const DEFAULT_ADDRESS: Address = {
+  name: "Suraj Rewadia",
+  line: "Flat 302, Shivalik Residency, Satellite, Ahmedabad 380015",
+  phone: "+91 98250 00210",
+};
+
+let state: State = { cart: [], gstOn: true, theme: "light", savedP: [], address: DEFAULT_ADDRESS };
 const listeners = new Set<() => void>();
 
 function emit() { listeners.forEach((l) => l()); }
@@ -32,13 +41,14 @@ async function persist() {
       ["gstOn", state.gstOn ? "1" : "0"],
       ["theme", state.theme],
       ["savedP", JSON.stringify(state.savedP)],
+      ["address", JSON.stringify(state.address)],
     ]);
   } catch {}
 }
 
 export async function hydrate() {
   try {
-    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP"]);
+    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP", "address"]);
     const map = Object.fromEntries(pairs);
     // Auto-match the phone's system theme (user can still toggle in-session).
     const sys = Appearance.getColorScheme();
@@ -47,6 +57,7 @@ export async function hydrate() {
       gstOn: map.gstOn !== "0",
       theme: sys === "dark" ? "dark" : "light",
       savedP: map.savedP ? JSON.parse(map.savedP) : [],
+      address: map.address ? JSON.parse(map.address) : DEFAULT_ADDRESS,
     };
     emit();
     // keep following the system setting while the app is open
@@ -78,6 +89,7 @@ export function setQty(id: string, delta: number) {
 export function removeLine(id: string) { set({ cart: state.cart.filter((c) => c.id !== id) }); }
 export function clearCart() { set({ cart: [] }); }
 export function toggleGst() { set({ gstOn: !state.gstOn }); }
+export function setAddress(a: Address) { set({ address: a }); }
 export function toggleTheme() { set({ theme: state.theme === "dark" ? "light" : "dark" }); }
 export function isSaved(id: string) { return state.savedP.includes(id); }
 export function toggleSaveP(id: string) {
