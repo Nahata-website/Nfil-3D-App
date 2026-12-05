@@ -1,12 +1,14 @@
 // Frosted-glass app header — sticky, translucent, colour from the page shows through.
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Pressable, StyleSheet } from "react-native";
+import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useColors } from "../lib/theme";
 import { useStore, cartCount, toggleTheme } from "../lib/store";
+import { LOGO } from "./banners";
 
 export default function Header({ title }: { title?: string }) {
   const c = useColors();
@@ -21,10 +23,7 @@ export default function Header({ title }: { title?: string }) {
       tint={c.glassTint}
       style={[styles.wrap, { paddingTop: insets.top + 6, backgroundColor: c.glass, borderBottomColor: c.sep }]}
     >
-      <Text style={[styles.logo, { color: c.label }]}>
-        <Text style={{ color: c.accent }}>N</Text>FIL
-        <Text style={{ fontWeight: "900" }}>3D</Text>
-      </Text>
+      <Image source={theme === "dark" ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" />
       <View style={styles.actions}>
         <Pressable hitSlop={8} onPress={toggleTheme}>
           <Ionicons name={theme === "dark" ? "sunny-outline" : "moon-outline"} size={22} color={c.label} />
@@ -54,7 +53,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  logo: { fontSize: 22, fontWeight: "800", letterSpacing: -0.5 },
+  logo: { width: 40, height: 40 },
   actions: { flexDirection: "row", alignItems: "center", gap: 18 },
   badge: {
     position: "absolute", top: -6, right: -7, minWidth: 16, height: 16, borderRadius: 8,

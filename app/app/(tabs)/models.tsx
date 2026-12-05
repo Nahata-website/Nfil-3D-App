@@ -2,33 +2,41 @@ import { useEffect, useMemo, useState } from "react";
 import { View, Text, FlatList, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import { useStore, toggleSaveP } from "../../lib/store";
 import Header, { HEADER_H } from "../../components/Header";
 
-type Model = { id: string; name: string; category?: string; image_url?: string; downloads?: number };
-const CATS = ["All", "Animals", "Toys", "Home & Decor", "Gadgets", "Art", "Tools", "Miniatures", "Vehicles", "Education"];
+type Item = { id: string; name: string; category: string; image_url: string };
+const CATS = ["All", "Filaments", "Printers", "3D Pens"];
+const CAT_MAP: Record<string, string> = { Filaments: "filament", Printers: "printer", "3D Pens": "pen" };
 
 export default function Models() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const [models, setModels] = useState<Model[]>([]);
+  const router = useRouter();
+  const [items, setItems] = useState<Item[]>([]);
   const [cat, setCat] = useState("All");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      try {
-        const { data } = await supabase.from("models").select("*").order("name").limit(60);
-        setModels((data as any) ?? []);
-      } catch { setModels([]); }
+      const { data } = await supabase
+        .from("products")
+        .select("id,name,category,image_url")
+        .order("name")
+        .limit(60);
+      setItems((data as any) ?? []);
       setLoading(false);
     })();
   }, []);
 
-  const list = useMemo(() => (cat === "All" ? models : models.filter((m) => m.category === cat)), [models, cat]);
+  const list = useMemo(
+    () => (cat === "All" ? items : items.filter((m) => m.category === CAT_MAP[cat])),
+    [items, cat]
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -45,11 +53,14 @@ export default function Models() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={{ paddingHorizontal: 18, gap: 14, marginBottom: 4 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={[styles.title, { color: c.label }]}>Models</Text>
+              <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
+                <View>
+                  <Text style={[styles.title, { color: c.label }]}>Showcase</Text>
+                  <Text style={{ color: c.label2, fontSize: 13 }}>Printed with NFIL3D</Text>
+                </View>
                 <Pressable style={[styles.upload, { backgroundColor: c.label }]}>
                   <Ionicons name="add" size={16} color={c.bg} />
-                  <Text style={{ color: c.bg, fontWeight: "700", fontSize: 14 }}>Upload</Text>
+                  <Text style={{ color: c.bg, fontWeight: "700", fontSize: 14 }}>Share</Text>
                 </Pressable>
               </View>
               <FlatList
@@ -66,17 +77,11 @@ export default function Models() {
               />
             </View>
           }
-          renderItem={({ item }) => <ModelCard m={item} c={c} />}
+          renderItem={({ item }) => <ModelCard m={item} c={c} onOpen={() => router.push(`/product/${item.id}`)} />}
           ListEmptyComponent={
-            <View style={{ alignItems: "center", paddingTop: 50, paddingHorizontal: 30, gap: 12 }}>
-              <View style={[styles.emptyIcn, { backgroundColor: c.fill }]}>
-                <Ionicons name="cube-outline" size={30} color={c.label2} />
-              </View>
-              <Text style={{ color: c.label, fontWeight: "700", fontSize: 17 }}>No models in {cat} yet</Text>
-              <Text style={{ color: c.label2, textAlign: "center" }}>Free STL community models will appear here. Be the first to upload one.</Text>
-              <Pressable style={[styles.uploadBig, { backgroundColor: c.accent }]}>
-                <Text style={{ color: c.accentFg, fontWeight: "700" }}>Upload a model</Text>
-              </Pressable>
+            <View style={{ alignItems: "center", paddingTop: 50, gap: 10 }}>
+              <Ionicons name="cube-outline" size={34} color={c.label2} />
+              <Text style={{ color: c.label2 }}>Nothing here yet.</Text>
             </View>
           }
         />
@@ -85,20 +90,18 @@ export default function Models() {
   );
 }
 
-function ModelCard({ m, c }: { m: Model; c: any }) {
+function ModelCard({ m, c, onOpen }: { m: Item; c: any; onOpen: () => void }) {
   const saved = useStore((s) => s.savedP.includes(m.id));
   return (
-    <View style={{ flex: 1, gap: 8 }}>
+    <Pressable style={{ flex: 1, gap: 8 }} onPress={onOpen}>
       <View style={[styles.ph, { backgroundColor: c.ph }]}>
-        {m.image_url ? <Image source={{ uri: m.image_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : null}
-        <View style={styles.freeBadge}><Text style={{ color: "#1E6B34", fontSize: 10, fontWeight: "800" }}>FREE</Text></View>
-        <Pressable hitSlop={8} style={styles.heart} onPress={() => toggleSaveP(m.id)}>
+        <Image source={{ uri: m.image_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
+        <Pressable hitSlop={8} style={styles.heart} onPress={(e) => { e.stopPropagation(); toggleSaveP(m.id); }}>
           <Ionicons name={saved ? "heart" : "heart-outline"} size={16} color={saved ? c.heart : "#fff"} />
         </Pressable>
       </View>
       <Text numberOfLines={1} style={{ color: c.label, fontWeight: "600", fontSize: 13.5 }}>{m.name}</Text>
-      <Text style={{ color: c.label2, fontSize: 11 }}>{m.downloads ?? 0} downloads</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -107,8 +110,5 @@ const styles = StyleSheet.create({
   upload: { flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 14, borderRadius: 999 },
   chip: { height: 32, paddingHorizontal: 14, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   ph: { aspectRatio: 1, borderRadius: 18, overflow: "hidden", position: "relative" },
-  freeBadge: { position: "absolute", top: 8, left: 8, backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
   heart: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.32)", alignItems: "center", justifyContent: "center" },
-  emptyIcn: { width: 64, height: 64, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  uploadBig: { height: 42, paddingHorizontal: 20, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 4 },
 });

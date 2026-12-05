@@ -27,3 +27,7 @@ export const LOGIN = {
   light: require("../assets/banners/login-light.webp"),
   dark: require("../assets/banners/login-dark.webp"),
 };
+export const LOGO = {
+  light: require("../assets/banners/logo-light.webp"),
+  dark: require("../assets/banners/logo-dark.webp"),
+};
