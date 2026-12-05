@@ -14,3 +14,16 @@ export const HERO = {
   },
 };
 export type HeroKey = keyof typeof HERO;
+
+export const QUIZ = {
+  light: require("../assets/banners/quiz-light.webp"),
+  dark: require("../assets/banners/quiz-dark.webp"),
+};
+export const GUEST = {
+  light: require("../assets/banners/guest-light.webp"),
+  dark: require("../assets/banners/guest-dark.webp"),
+};
+export const LOGIN = {
+  light: require("../assets/banners/login-light.webp"),
+  dark: require("../assets/banners/login-dark.webp"),
+};
