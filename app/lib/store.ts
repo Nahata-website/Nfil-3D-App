@@ -1,6 +1,7 @@
 // Tiny global store (no extra deps) using useSyncExternalStore.
 // Holds the cart, the GST toggle and the theme. Cart persists to AsyncStorage.
 import { useSyncExternalStore } from "react";
+import { Appearance } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type CartLine = {
@@ -15,9 +16,10 @@ type State = {
   cart: CartLine[];
   gstOn: boolean;   // checkout: add 18% GST on top of the ex-GST subtotal
   theme: "light" | "dark";
+  savedP: string[]; // wishlisted product ids
 };
 
-let state: State = { cart: [], gstOn: true, theme: "light" };
+let state: State = { cart: [], gstOn: true, theme: "light", savedP: [] };
 const listeners = new Set<() => void>();
 
 function emit() { listeners.forEach((l) => l()); }
@@ -29,20 +31,28 @@ async function persist() {
       ["cart", JSON.stringify(state.cart)],
       ["gstOn", state.gstOn ? "1" : "0"],
       ["theme", state.theme],
+      ["savedP", JSON.stringify(state.savedP)],
     ]);
   } catch {}
 }
 
 export async function hydrate() {
   try {
-    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme"]);
+    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP"]);
     const map = Object.fromEntries(pairs);
+    // Auto-match the phone's system theme (user can still toggle in-session).
+    const sys = Appearance.getColorScheme();
     state = {
       cart: map.cart ? JSON.parse(map.cart) : [],
       gstOn: map.gstOn !== "0",
-      theme: map.theme === "dark" ? "dark" : "light",
+      theme: sys === "dark" ? "dark" : "light",
+      savedP: map.savedP ? JSON.parse(map.savedP) : [],
     };
     emit();
+    // keep following the system setting while the app is open
+    Appearance.addChangeListener(({ colorScheme }) =>
+      set({ theme: colorScheme === "dark" ? "dark" : "light" })
+    );
   } catch {}
 }
 
@@ -69,6 +79,10 @@ export function removeLine(id: string) { set({ cart: state.cart.filter((c) => c.
 export function clearCart() { set({ cart: [] }); }
 export function toggleGst() { set({ gstOn: !state.gstOn }); }
 export function toggleTheme() { set({ theme: state.theme === "dark" ? "light" : "dark" }); }
+export function isSaved(id: string) { return state.savedP.includes(id); }
+export function toggleSaveP(id: string) {
+  set({ savedP: state.savedP.includes(id) ? state.savedP.filter((x) => x !== id) : [...state.savedP, id] });
+}
 
 // ---- selectors / totals ----
 import { GST_RATE } from "./supabase";
