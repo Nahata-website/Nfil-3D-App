@@ -26,3 +26,14 @@ npm install
 npx expo start
 ```
 Config (Supabase URL + publishable key) lives in `app/app.json` under `expo.extra`.
+
+Checks and web build (run inside `app/`):
+```
+npm run typecheck
+npm run build:web   # static site in app/dist
+```
+Cloudflare Pages: root directory `app`, build command `npm run build:web`, output `dist`.
+`app/public/_redirects` makes deep links like `/shop` or `/product/<id>` load on refresh.
+
+Checkout currently hands off to nfil3d.com. In-app payment returns once PayU orders
+are created server-side (`payu-initiate`), not from the app.

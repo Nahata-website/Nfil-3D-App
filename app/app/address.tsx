@@ -4,23 +4,13 @@ import { useRouter, Stack } from "expo-router";
 import { useColors } from "../lib/theme";
 import { useStore, setAddress } from "../lib/store";
 
-export default function AddressScreen() {
+function Field({ label, value, onChange, multiline, keyboard, ph }: any) {
   const c = useColors();
-  const router = useRouter();
-  const addr = useStore((s) => s.address);
-  const [name, setName] = useState(addr.name);
-  const [line, setLine] = useState(addr.line);
-  const [phone, setPhone] = useState(addr.phone);
-
-  const save = () => {
-    setAddress({ name: name.trim() || addr.name, line: line.trim() || addr.line, phone: phone.trim() || addr.phone });
-    router.back();
-  };
-
-  const Field = ({ label, value, onChange, multiline, keyboard, ph }: any) => (
+  return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: c.label2, fontSize: 13, fontWeight: "600" }}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
         placeholder={ph}
@@ -31,6 +21,21 @@ export default function AddressScreen() {
       />
     </View>
   );
+}
+
+export default function AddressScreen() {
+  const c = useColors();
+  const router = useRouter();
+  const addr = useStore((s) => s.address);
+  const [name, setName] = useState(addr.name);
+  const [line, setLine] = useState(addr.line);
+  const [phone, setPhone] = useState(addr.phone);
+
+  const save = () => {
+    setAddress({ name: name.trim(), line: line.trim(), phone: phone.trim() });
+    router.back();
+  };
+
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
