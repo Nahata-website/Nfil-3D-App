@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, Linking } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { supabase, inr, exGst } from "../../lib/supabase";
+import { supabase, inr } from "../../lib/supabase";
 import { addToCart, useStore, cartCount, toggleSaveP } from "../../lib/store";
+import { STORE_URL } from "../../lib/catalog";
+import { requireAccount } from "../../lib/auth";
 import { useColors } from "../../lib/theme";
 
-type Product = { id: string; name: string; material: string; price: number; regular_price: number | null; image_url: string; category: string };
+type Product = { id: string; name: string; material: string | null; price: number; regular_price: number | null; image_url: string; category: string | null; source_url: string | null };
 
+// Filament colour swatches: the colour comes after "|" in the product name.
 const COLOR_HEX: Record<string, string> = {
   "raven black": "#141414", "snow white": "#F4F4F4", "natural white": "#EDE6D6",
   "emerald green": "#1FA463", red: "#D42A2A", yellow: "#F6C32E", blue: "#1E73E8",
@@ -18,18 +21,23 @@ const COLOR_HEX: Record<string, string> = {
   white: "#F4F4F4", silver: "#C4C4C8", gold: "#C9A227", purple: "#7A3FF2", pink: "#F25C9A",
   skin: "#E8B48C", brown: "#6B4A2B",
 };
+const COLOR_KEYS = Object.keys(COLOR_HEX).sort((a, b) => b.length - a.length);
 function colorOf(name: string) {
-  const c = (name.split("|")[1] || "").trim();
-  const k = c.toLowerCase();
-  if (k.includes("rainbow")) return { label: c, bg: "rainbow" as const };
-  return { label: c, bg: COLOR_HEX[k] || "#9A9AA0" };
+  // "ABS FR | Raven Black 1.75mm" → "Raven Black"; drop the diameter suffix.
+  const label = (name.split("|")[1] || "").replace(/\s*\d+(\.\d+)?\s*mm\b.*$/i, "").trim();
+  const text = (label || name).toLowerCase();
+  if (text.includes("rainbow")) return { label, bg: "rainbow" as const };
+  const key = COLOR_KEYS.find((k) => text.includes(k));
+  return { label, bg: key ? COLOR_HEX[key] : "#9A9AA0" };
 }
 
-const REVIEWS = [
-  { name: "Aarav P.", date: "2 weeks ago", stars: 5, text: "Prints clean, no stringing. Consistent diameter — dialed in first try." },
-  { name: "Meera S.", date: "1 month ago", stars: 4, text: "Great colour and finish. Spool packed well. Will reorder." },
-  { name: "Dev R.", date: "1 month ago", stars: 5, text: "Strong layer adhesion. Used it for functional parts, holding up great." },
-];
+function storeProductUrl(source: string | null) {
+  try {
+    const url = new URL(source ?? "");
+    if (url.protocol === "https:" && ["nfil3d.com", "www.nfil3d.com"].includes(url.hostname) && !url.username && !url.password) return url.href;
+  } catch {}
+  return STORE_URL;
+}
 
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,38 +48,67 @@ export default function ProductDetail() {
   const saved = useStore((s) => s.savedP.includes(String(id)));
   const [p, setP] = useState<Product | null>(null);
   const [family, setFamily] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [linkError, setLinkError] = useState(false);
+  const inCart = useStore((s) => s.cart.find((line) => line.id === id)?.qty ?? 0);
   const [qty, setQty] = useState(0);
   const [added, setAdded] = useState(false);
   const [n, setN] = useState(1);
 
   useEffect(() => {
-    (async () => {
-      const { data } = await supabase.from("products").select("*").eq("id", id).single();
-      setP(data);
-      const { data: st } = await supabase.from("stock").select("quantity").eq("product_id", id).single();
-      setQty(st?.quantity ?? 0);
-      if (data?.category === "filament" && data?.material) {
-        const { data: fam } = await supabase
-          .from("products").select("id,name,material,price,regular_price,image_url,category")
-          .eq("category", "filament").eq("material", data.material).order("name");
-        setFamily((fam as any) ?? []);
-      }
-    })();
+    let active = true;
+    const controller = new AbortController();
+    setLoading(true);
+    setP(null);
+    setQty(0);
+    setN(1);
+    setAdded(false);
+    setLinkError(false);
+    void (async () => {
+      try {
+        const [product, stock] = await Promise.all([
+          supabase.from("products").select("id,name,material,price,regular_price,image_url,category,source_url")
+            .eq("id", id).abortSignal(controller.signal).maybeSingle(),
+          supabase.from("stock").select("quantity").eq("product_id", id).abortSignal(controller.signal).maybeSingle(),
+        ]);
+        if (!active) return;
+        setP(product.data);
+        setQty(stock.data?.quantity ?? 0);
+        const item = product.data as Product | null;
+        if (item?.category === "filament" && item.material) {
+          const { data: fam } = await supabase.from("products")
+            .select("id,name,material,price,regular_price,image_url,category,source_url")
+            .eq("category", "filament").eq("material", item.material).order("name")
+            .abortSignal(controller.signal);
+          if (active) setFamily((fam as Product[]) ?? []);
+        } else setFamily([]);
+      } finally { if (active) setLoading(false); }
+    })().catch(() => {});
     const ch = supabase.channel("stock-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "stock", filter: `product_id=eq.${id}` },
-        (pl: any) => setQty(pl.new.quantity))
+        (pl) => { if (active) setQty(pl.eventType === "DELETE" ? 0 : (pl.new.quantity ?? 0)); })
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { active = false; controller.abort(); void supabase.removeChannel(ch); };
   }, [id]);
 
   const swatches = useMemo(() => family.map((f) => ({ id: f.id, ...colorOf(f.name), on: f.id === id })), [family, id]);
-  const colorName = p ? colorOf(p.name).label : "";
 
-  if (!p) return <View style={{ flex: 1, backgroundColor: c.bg }}><ActivityIndicator style={{ flex: 1 }} color={c.label} /></View>;
+  if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }}><ActivityIndicator style={{ flex: 1 }} color={c.label} /></View>;
+  if (!p) return <View style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center", alignItems: "center", gap: 12 }}>
+    <Text style={{ color: c.label }}>This product couldn't load.</Text>
+    <Pressable accessibilityRole="button" onPress={() => router.replace("/shop")}><Text style={{ color: c.label, fontWeight: "700" }}>Back to shop</Text></Pressable>
+  </View>;
   const out = qty <= 0;
+  const remaining = Math.max(0, qty - inCart);
+  const selected = Math.min(n, Math.max(1, remaining));
   const onSale = !!p.regular_price && p.regular_price > p.price;
   const off = onSale ? Math.round((1 - p.price / (p.regular_price as number)) * 100) : 0;
-  const addNow = () => addToCart({ id: p.id, name: p.name, image_url: p.image_url, price: p.price }, n);
+  const colorName = colorOf(p.name).label;
+  const addNow = () => {
+    if (!requireAccount(router)) return false;
+    addToCart({ id: p.id, name: p.name, image_url: p.image_url, price: p.price }, selected);
+    return true;
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -80,9 +117,9 @@ export default function ProductDetail() {
         <View style={[styles.hero, { backgroundColor: c.ph }]}>
           <Image source={{ uri: p.image_url }} style={styles.heroImg} contentFit="contain" transition={150} />
           <GlassBtn c={c} style={{ top: insets.top + 6, left: 16 }} icon="chevron-back" onPress={() => router.back()} />
-          <GlassBtn c={c} style={{ top: insets.top + 6, right: 64 }} icon={saved ? "heart" : "heart-outline"} color={saved ? c.heart : undefined} onPress={() => toggleSaveP(p.id)} />
-          <View style={{ position: "absolute", top: insets.top + 6, right: 16 }}>
-            <GlassBtn c={c} icon="cart-outline" onPress={() => router.push("/cart")} />
+          <GlassBtn c={c} style={{ top: insets.top + 6, right: 64 }} icon={saved ? "heart" : "heart-outline"} color={saved ? c.heart : undefined} onPress={() => { if (requireAccount(router)) toggleSaveP(p.id); }} />
+          <View style={{ position: "absolute", top: insets.top + 6, right: 16, width: 42, height: 42 }}>
+            <GlassBtn c={c} style={{ top: 0, left: 0 }} icon="cart-outline" onPress={() => router.push("/cart")} />
             {count > 0 && <View style={[styles.cartBadge, { backgroundColor: c.accent }]}><Text style={styles.cartBadgeT}>{count}</Text></View>}
           </View>
         </View>
@@ -94,19 +131,19 @@ export default function ProductDetail() {
           </View>
           <Text style={[styles.name, { color: c.label }]}>{p.name}</Text>
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-            <Text style={[styles.price, { color: c.label }]}>{inr(exGst(p.price))}</Text>
-            {onSale && <Text style={[styles.strike, { color: c.label2 }]}>{inr(exGst(p.regular_price as number))}</Text>}
-            <Text style={[styles.excl, { color: c.label2 }]}>excl. GST · +18% at checkout</Text>
+            <Text style={[styles.price, { color: c.label }]}>{inr(p.price)}</Text>
+            {onSale && <Text style={[styles.strike, { color: c.label2 }]}>{inr(p.regular_price as number)}</Text>}
+            <Text style={[styles.excl, { color: c.label2 }]}>incl. GST</Text>
           </View>
           <Text style={{ color: out ? c.bad : c.good, fontWeight: "600", fontSize: 13 }}>● {out ? "Out of stock" : `${qty} in stock`}</Text>
 
-          {/* colour swatches */}
           {swatches.length > 1 && (
             <View style={{ gap: 10, marginTop: 2 }}>
               <Text style={[styles.cap, { color: c.label2 }]}>COLOUR · <Text style={{ color: c.label }}>{colorName}</Text></Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 2 }}>
                 {swatches.map((sw) => (
-                  <Pressable key={sw.id} onPress={() => router.push(`/product/${sw.id}`)}
+                  <Pressable key={sw.id} accessibilityRole="button" accessibilityLabel={sw.label || "Colour option"}
+                    accessibilityState={{ selected: sw.on }} onPress={() => router.replace(`/product/${sw.id}`)}
                     style={[styles.sw, sw.on && { borderWidth: 2, borderColor: c.label }]}>
                     {sw.bg === "rainbow" ? (
                       <View style={styles.rainbow}>
@@ -123,58 +160,27 @@ export default function ProductDetail() {
             </View>
           )}
 
-          {/* specs */}
-          <View style={{ gap: 8, marginTop: 8 }}>
-            <Text style={[styles.cap, { color: c.label2 }]}>SPECIFICATIONS</Text>
-            <View style={[styles.specs, { backgroundColor: c.ph === "#F2F2F7" ? "#F7F7FA" : c.card, borderColor: c.sep }]}>
-              {[
-                ["Material", p.material || "—"],
-                ["Diameter", "1.75 mm"],
-                ["Net weight", "1 kg"],
-                ["Tolerance", "±0.015 mm"],
-              ].map(([k, v], i) => (
-                <View key={k} style={[styles.specRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.sep }]}>
-                  <Text style={{ color: c.label2, fontSize: 14 }}>{k}</Text>
-                  <Text style={{ color: c.label, fontSize: 14, fontWeight: "600" }}>{v}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* reviews */}
-          <View style={{ gap: 10, marginTop: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={[styles.secTitle, { color: c.label }]}>Reviews</Text>
-              <Text style={{ color: c.label2, fontSize: 13 }}>4.8 ★ · 126 reviews</Text>
-            </View>
-            {REVIEWS.map((r) => (
-              <View key={r.name} style={[styles.review, { backgroundColor: c.ph === "#F2F2F7" ? "#F7F7FA" : c.card }]}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                  <Text style={{ color: c.label, fontWeight: "700", fontSize: 14 }}>{r.name}</Text>
-                  <Text style={{ color: c.label2, fontSize: 12 }}>{r.date}</Text>
-                </View>
-                <Text style={{ color: "#F5A623", fontSize: 13, letterSpacing: 1, marginTop: 2 }}>{"★".repeat(r.stars)}{"☆".repeat(5 - r.stars)}</Text>
-                <Text style={{ color: c.label, fontSize: 14, lineHeight: 20, marginTop: 4 }}>{r.text}</Text>
-              </View>
-            ))}
-          </View>
+          <Text style={{ color: c.label2, lineHeight: 21 }}>
+            Check NFIL3D.com for the full product specifications, options and current pricing.
+          </Text>
+          {linkError && <Text accessibilityRole="alert" style={{ color: c.bad }}>Could not open your browser. Visit nfil3d.com directly.</Text>}
         </View>
       </ScrollView>
 
       {/* glass buy bar */}
       <BlurView intensity={40} tint={c.glassTint} style={[styles.bar, { backgroundColor: c.glass, borderColor: c.sep, paddingBottom: insets.bottom + 10 }]}>
         <View style={[styles.qtyPill, { backgroundColor: c.fill }]}>
-          <Pressable hitSlop={8} onPress={() => setN(Math.max(1, n - 1))} style={[styles.qBtn, { backgroundColor: c.card }]}><Ionicons name="remove" size={17} color={c.label} /></Pressable>
-          <Text style={{ color: c.label, fontWeight: "800", minWidth: 22, textAlign: "center" }}>{n}</Text>
-          <Pressable hitSlop={8} onPress={() => setN(Math.min(qty || 99, n + 1))} style={[styles.qBtn, { backgroundColor: c.card }]}><Ionicons name="add" size={17} color={c.label} /></Pressable>
+          <Pressable hitSlop={8} onPress={() => setN(Math.max(1, selected - 1))} style={[styles.qBtn, { backgroundColor: c.card }]}><Ionicons name="remove" size={17} color={c.label} /></Pressable>
+          <Text style={{ color: c.label, fontWeight: "800", minWidth: 22, textAlign: "center" }}>{selected}</Text>
+          <Pressable hitSlop={8} onPress={() => setN(Math.max(1, Math.min(remaining, selected + 1)))} style={[styles.qBtn, { backgroundColor: c.card }]}><Ionicons name="add" size={17} color={c.label} /></Pressable>
         </View>
-        <Pressable disabled={out} style={[styles.addBtn, { backgroundColor: c.accent, opacity: out ? 0.4 : 1 }]}
-          onPress={() => { addNow(); setAdded(true); }}>
+        <Pressable disabled={!remaining} style={[styles.addBtn, { backgroundColor: c.accent, opacity: remaining ? 1 : 0.4 }]}
+          onPress={() => { if (addNow()) setAdded(true); }}>
           <Text style={{ color: c.accentFg, fontWeight: "800", fontSize: 15 }}>{added ? "Added ✓" : "Add to cart"}</Text>
         </Pressable>
-        <Pressable disabled={out} style={[styles.buyBtn, { backgroundColor: c.label, opacity: out ? 0.4 : 1 }]}
-          onPress={() => { addNow(); router.push("/cart"); }}>
-          <Text style={{ color: c.bg, fontWeight: "800", fontSize: 15 }}>Buy now</Text>
+        <Pressable accessibilityRole="link" style={[styles.buyBtn, { backgroundColor: c.label }]}
+          onPress={() => { setLinkError(false); void Linking.openURL(storeProductUrl(p.source_url)).catch(() => setLinkError(true)); }}>
+          <Text style={{ color: c.bg, fontWeight: "800", fontSize: 14 }}>View on site</Text>
         </Pressable>
       </BlurView>
     </View>
@@ -206,12 +212,8 @@ const styles = StyleSheet.create({
   strike: { fontSize: 15, textDecorationLine: "line-through" },
   excl: { fontSize: 12 },
   sw: { width: 40, height: 40, borderRadius: 20, padding: 2 },
-  swFill: { flex: 1, borderRadius: 18 },
+  swFill: { flex: 1, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(0,0,0,0.15)" },
   rainbow: { flex: 1, borderRadius: 18, overflow: "hidden", flexDirection: "row" },
-  specs: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
-  specRow: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
-  secTitle: { fontSize: 20, fontWeight: "700" },
-  review: { borderRadius: 14, padding: 14, gap: 2 },
   bar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   qtyPill: { flexDirection: "row", alignItems: "center", gap: 2, borderRadius: 999, padding: 3 },
   qBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },

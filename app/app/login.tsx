@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, Alert, ScrollView, ActivityIndicator } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../lib/supabase";
 import { useColors } from "../lib/theme";
@@ -10,6 +11,7 @@ import { LOGIN } from "../components/banners";
 
 export default function Login() {
   const c = useColors();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const dark = useStore((s) => s.theme) === "dark";
   const [phone, setPhone] = useState("");
@@ -36,11 +38,8 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithOAuth({ provider });
     if (error) Alert.alert(`${provider} sign-in`, "Enable this provider in Supabase Auth to use it.");
   }
-  async function browseGuest() {
-    setBusy(true);
-    const { error } = await supabase.auth.signInAnonymously();
-    setBusy(false);
-    if (error) Alert.alert("Couldn’t start guest mode", error.message);
+  function browseGuest() {
+    router.replace("/(tabs)");
   }
 
   const Social = ({ icon, label, bg, fg, border, onPress }: any) => (

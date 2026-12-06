@@ -1,53 +1,37 @@
-import { useEffect, useMemo, useState } from "react";
-import { View, Text, FlatList, Pressable, TextInput, StyleSheet, ActivityIndicator } from "react-native";
+import { useMemo, useState } from "react";
+import { View, Text, FlatList, Pressable, TextInput, StyleSheet, ActivityIndicator, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { supabase } from "../../lib/supabase";
+import { CATEGORIES, normalizeCategory, productCategory, selectProducts, STORE_URL, useCatalog } from "../../lib/catalog";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useColors } from "../../lib/theme";
 import Header, { HEADER_H } from "../../components/Header";
-import ProductCard, { Product } from "../../components/ProductCard";
-
-const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
+import ProductCard from "../../components/ProductCard";
 
 export default function Shop() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [stock, setStock] = useState<Record<string, number>>({});
-  const [mat, setMat] = useState("All");
+  const router = useRouter();
+  const { cat, mat = "All" } = useLocalSearchParams<{ cat?: string; mat?: string }>();
+  const category = normalizeCategory(cat);
+  const { products, stock, loading, error, retry } = useCatalog();
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      const { data: p } = await supabase
-        .from("products")
-        .select("id,name,material,price,regular_price,image_url")
-        .eq("category", "filament")
-        .order("name");
-      const { data: s } = await supabase.from("stock").select("product_id,quantity");
-      setProducts((p as any) ?? []);
-      setStock(Object.fromEntries((s ?? []).map((r: any) => [r.product_id, r.quantity])));
-      setLoading(false);
-    })();
-    const ch = supabase.channel("stock")
-      .on("postgres_changes", { event: "*", schema: "public", table: "stock" },
-        (payload: any) => setStock((prev) => ({ ...prev, [payload.new.product_id]: payload.new.quantity })))
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []);
-
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (q) return products.filter((p) => (p.name + " " + (p.material ?? "")).toLowerCase().includes(q));
-    return mat === "All" ? products : products.filter((p) => p.material === mat);
-  }, [products, mat, query]);
+  const materials = useMemo(() => ["All", ...Array.from(new Set(products
+    .filter((p) => productCategory(p) === "filament")
+    .map((p) => p.material).filter((m): m is string => !!m))).sort()], [products]);
+  const list = useMemo(() => selectProducts(products, category, mat, query), [products, category, mat, query]);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Header />
       {loading ? (
         <ActivityIndicator style={{ flex: 1 }} color={c.label} />
+      ) : error ? (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 14, padding: 24 }}>
+          <Text style={{ color: c.label }}>The catalog couldn't load.</Text>
+          <Pressable onPress={retry} accessibilityRole="button"><Text style={{ color: c.label, fontWeight: "700" }}>Retry</Text></Pressable>
+          <Pressable onPress={() => void Linking.openURL(STORE_URL)} accessibilityRole="link"><Text style={{ color: c.label2 }}>Shop at nfil3d.com</Text></Pressable>
+        </View>
       ) : (
         <FlatList
           data={list}
@@ -59,32 +43,44 @@ export default function Shop() {
           ListHeaderComponent={
             <View style={{ paddingHorizontal: 18, gap: 14, marginBottom: 4 }}>
               <Text style={[styles.title, { color: c.label }]}>Shop</Text>
+              <FlatList horizontal data={CATEGORIES} keyExtractor={(item) => item.id}
+                showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}
+                renderItem={({ item }) => {
+                  const on = category === item.id;
+                  return <Pressable accessibilityRole="button" accessibilityState={{ selected: on }}
+                    onPress={() => { setQuery(""); router.setParams({ cat: item.id, mat: "All" }); }}
+                    style={[styles.chip, { backgroundColor: on ? c.chipOn : c.fill }]}>
+                    <Text style={{ color: on ? c.chipOnFg : c.label, fontWeight: "600" }}>{item.label}</Text>
+                  </Pressable>;
+                }}
+              />
               <View style={[styles.search, { backgroundColor: c.fill }]}>
                 <Ionicons name="search" size={18} color={c.label2} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search filaments…"
+                  placeholder="Search products…"
+                  accessibilityLabel="Search products"
                   placeholderTextColor={c.label2}
                   style={[styles.input, { color: c.label }]}
                 />
                 {query.length > 0 && (
-                  <Pressable hitSlop={8} onPress={() => setQuery("")}>
+                  <Pressable hitSlop={8} onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Clear search">
                     <Ionicons name="close-circle" size={18} color={c.label2} />
                   </Pressable>
                 )}
               </View>
-              {query.length === 0 && (
+              {category === "filament" && materials.length > 1 && (
                 <FlatList
                   horizontal
-                  data={MATERIALS}
+                  data={materials}
                   keyExtractor={(m) => m}
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 8 }}
                   renderItem={({ item }) => {
                     const on = mat === item;
                     return (
-                      <Pressable onPress={() => setMat(item)} style={[styles.chip, { backgroundColor: on ? c.chipOn : c.fill }]}>
+                      <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => router.setParams({ mat: item })} style={[styles.chip, { backgroundColor: on ? c.chipOn : c.fill }]}>
                         <Text style={{ color: on ? c.chipOnFg : c.label, fontWeight: "600", fontSize: 14 }}>{item}</Text>
                       </Pressable>
                     );
@@ -105,7 +101,7 @@ export default function Shop() {
             <View style={{ alignItems: "center", paddingTop: 60, gap: 8 }}>
               <Ionicons name="search" size={38} color={c.label2} />
               <Text style={{ color: c.label, fontWeight: "600", fontSize: 17 }}>No matches</Text>
-              <Text style={{ color: c.label2 }}>Try another keyword.</Text>
+              <Text style={{ color: c.label2 }}>Try another keyword or category.</Text>
             </View>
           }
         />

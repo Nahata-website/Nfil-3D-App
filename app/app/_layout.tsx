@@ -3,15 +3,18 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { supabase } from "../lib/supabase";
 import { hydrate } from "../lib/store";
+import { setSignedIn } from "../lib/auth";
 import { installFonts, useAppFonts } from "../lib/fonts";
 import type { Session } from "@supabase/supabase-js";
 
 installFonts();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// Auth gate: send signed-out users to /login, signed-in users to the tabs.
+// Guest-first: the app opens on Home. Orders and address need an account, and
+// add to cart / save / checkout ask for sign-in via requireAccount().
 export default function RootLayout() {
-  const [fontsLoaded] = useAppFonts();
+  const [fontsLoaded, fontError] = useAppFonts();
+  const fontsReady = fontsLoaded || !!fontError;
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const segments = useSegments();
@@ -19,23 +22,33 @@ export default function RootLayout() {
 
   useEffect(() => {
     hydrate();
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setSession(data.session);
+    }).catch(() => {}).finally(() => { if (active) setReady(true); });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+    return () => { active = false; sub.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
-    if (ready && fontsLoaded) SplashScreen.hideAsync().catch(() => {});
-  }, [ready, fontsLoaded]);
+    if (ready && fontsReady) SplashScreen.hideAsync().catch(() => {});
+  }, [ready, fontsReady]);
 
   useEffect(() => {
     if (!ready) return;
     const inAuth = segments[0] === "login";
-    if (!session && !inAuth) router.replace("/login");
-    else if (session && inAuth) router.replace("/(tabs)");
-  }, [session, ready, segments]);
+    const account = !!session && !session.user.is_anonymous;
+    setSignedIn(account);
+    const protectedRoute = ["orders", "order", "address"].some((route) => route === segments[0]);
+    if (!account && protectedRoute) router.replace("/login");
+    // After signing in, return to what the user was doing (add to cart, save, checkout).
+    else if (account && inAuth) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/(tabs)");
+    }
+  }, [router, session, ready, segments]);
 
-  if (!fontsLoaded || !ready) return null;
+  if (!fontsReady || !ready) return null;
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }

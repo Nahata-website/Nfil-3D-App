@@ -59,8 +59,8 @@ export default function Profile() {
             <View style={[s.userCard, { backgroundColor: c.card, borderColor: c.sep }]}>
               <View style={[s.avatar, { backgroundColor: c.accent }]}><Text style={s.avatarT}>{initial}</Text></View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: c.label, fontSize: 19, fontWeight: "700" }}>Suraj</Text>
-                <Text style={{ color: c.label2, fontSize: 13 }}>{handle} · NFIL3D member</Text>
+                <Text style={{ color: c.label, fontSize: 19, fontWeight: "700" }}>NFIL3D member</Text>
+                <Text style={{ color: c.label2, fontSize: 13 }}>{handle}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", gap: 10 }}>
@@ -77,13 +77,14 @@ export default function Profile() {
         <View style={[s.group, { backgroundColor: c.card }]}>
           <Cell first icon="cart-outline" label="Cart" color="#F7D347" onPress={() => router.push("/cart")} />
           <Cell icon="cube-outline" label="My orders" color="#34C759" hint={orders} onPress={() => router.push("/orders")} />
-          <Cell icon="location-outline" label="Addresses" color="#007AFF" onPress={() => router.push("/settings")} />
+          <Cell icon="location-outline" label="Delivery address" color="#007AFF" onPress={() => router.push("/address")} />
           <Cell icon="trophy-outline" label="Rewards and quiz" color="#F7D347" onPress={() => router.push("/quiz")} />
-          <Cell icon="heart-outline" label="Saved" color="#FF2D55" hint={savedCount} onPress={() => router.push("/(tabs)/shop")} />
+          <Cell icon="heart-outline" label="Saved" color="#FF2D55" hint={savedCount} onPress={() => router.push("/saved")} />
         </View>
 
         <View style={[s.group, { backgroundColor: c.card }]}>
           <Cell first icon="settings-outline" label="Settings" color="#8E8E93" onPress={() => router.push("/settings")} />
+          <Cell icon="help-circle-outline" label="Learn and customer services" color="#337BB5" onPress={() => router.push("/(tabs)/learn")} />
           <Cell icon="notifications-outline" label="Notifications" color="#30B0C7" onPress={() => router.push("/notifications")} />
         </View>
 

@@ -1,14 +1,14 @@
 import { View, Text, Image, Pressable, FlatList, StyleSheet } from "react-native";
 import { useRouter, Stack } from "expo-router";
-import { inr, exGst } from "../lib/supabase";
-import { useStore, setQty, removeLine, exSubtotal, cartCount } from "../lib/store";
+import { inr } from "../lib/supabase";
+import { useStore, setQty, removeLine, cartCount } from "../lib/store";
 import { useColors } from "../lib/theme";
 
 export default function Cart() {
   const router = useRouter();
   const c = useColors();
   const cart = useStore((s) => s.cart);
-  const sub = useStore(exSubtotal);
+  const sub = cart.reduce((total, item) => total + item.price * item.qty, 0);
   const count = useStore(cartCount);
 
   return (
@@ -33,7 +33,7 @@ export default function Cart() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={2} style={[st.name, { color: c.label }]}>{item.name}</Text>
-                  <Text style={[st.price, { color: c.label }]}>{inr(exGst(item.price) * item.qty)}</Text>
+                  <Text style={[st.price, { color: c.label }]}>{inr(item.price * item.qty)}</Text>
                   <View style={st.qtyRow}>
                     <Pressable onPress={() => setQty(item.id, -1)} hitSlop={8}><Text style={[st.qbtn, { color: c.label }]}>−</Text></Pressable>
                     <Text style={[st.qn, { color: c.label }]}>{item.qty}</Text>
@@ -47,7 +47,7 @@ export default function Cart() {
             )} />
           <View style={[st.bar, { backgroundColor: c.bg, borderColor: c.sep }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
-              <Text style={{ color: c.label2 }}>Subtotal ({count}) before GST</Text>
+              <Text style={{ color: c.label2 }}>Subtotal ({count}) incl. GST</Text>
               <Text style={{ color: c.label, fontWeight: "700" }}>{inr(sub)}</Text>
             </View>
             <Pressable style={[st.cta, { backgroundColor: c.accent }]} onPress={() => router.push("/checkout")}>
