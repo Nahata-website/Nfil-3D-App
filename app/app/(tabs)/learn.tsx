@@ -62,7 +62,7 @@ export default function Learn() {
 
 const styles = StyleSheet.create({
   title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
-  quiz: { width: "100%", aspectRatio: 2, borderRadius: 20 },
+  quiz: { width: "100%", aspectRatio: 1700 / 800, borderRadius: 22, overflow: "hidden" },
   secTitle: { fontSize: 20, fontWeight: "700" },
   group: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 16, overflow: "hidden" },
   cell: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },

@@ -124,7 +124,8 @@ export default function Profile() {
 
 const s = StyleSheet.create({
   title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
-  guest: { width: "100%", aspectRatio: 2, borderRadius: 20 },
+  // Banners are 1700 × 800 with no frame; light and dark share the exact size.
+  guest: { width: "100%", aspectRatio: 1700 / 800, borderRadius: 22, overflow: "hidden" },
   userCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   avatar: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   cam: { position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },

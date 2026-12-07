@@ -97,7 +97,7 @@ export default function Quiz() {
 }
 
 const st = StyleSheet.create({
-  banner: { width: "100%", aspectRatio: 2, borderRadius: 18 },
+  banner: { width: "100%", aspectRatio: 1700 / 800, borderRadius: 22, overflow: "hidden" },
   track: { flexDirection: "row", gap: 6 },
   seg: { flex: 1, height: 5, borderRadius: 3 },
   q: { fontSize: 21, fontWeight: "700", lineHeight: 28, letterSpacing: -0.2 },
