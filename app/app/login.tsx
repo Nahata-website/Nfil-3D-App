@@ -8,6 +8,7 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  useWindowDimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -54,6 +55,8 @@ const PhoneSvg = () => (
 export default function Login() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { height } = useWindowDimensions();
+  const heroH = Math.min(240, Math.max(185, Math.round(height * 0.28)));
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -174,7 +177,7 @@ export default function Login() {
   return (
     <View style={st.root}>
       {/* Yellow + White layered wave header */}
-      <View style={[st.hero, { paddingTop: insets.top + 14 }]}>
+      <View style={[st.hero, { height: heroH, paddingTop: insets.top + 8 }]}>
         <Pressable
           onPress={browseGuest}
           hitSlop={10}
@@ -199,7 +202,7 @@ export default function Login() {
 
       <ScrollView
         style={st.body}
-        contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 22, paddingBottom: insets.bottom + 28, gap: 13 }}
+        contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), gap: 10 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -395,7 +398,7 @@ export default function Login() {
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#FFFFFF" },
   hero: {
-    height: 270,
+    height: 210,
     backgroundColor: YELLOW,
     alignItems: "center",
     justifyContent: "center",
@@ -413,21 +416,21 @@ const st = StyleSheet.create({
     justifyContent: "center",
     zIndex: 10,
   },
-  logoWrap: { alignItems: "center", gap: 10, marginBottom: 42 },
+  logoWrap: { alignItems: "center", gap: 6, marginBottom: 26 },
   logoRing: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     backgroundColor: "#FFFFFF",
-    padding: 4,
+    padding: 3,
     alignItems: "center",
     justifyContent: "center",
   },
-  logoImg: { width: "100%", height: "100%", borderRadius: 35 },
-  brand: { fontSize: 19, fontWeight: "800", color: DARK, letterSpacing: 1.8 },
+  logoImg: { width: "100%", height: "100%", borderRadius: 31 },
+  brand: { fontSize: 17, fontWeight: "800", color: DARK, letterSpacing: 1.6 },
   waveAmber: {
     position: "absolute",
-    bottom: -60,
+    bottom: -62,
     left: -40,
     right: -40,
     height: 84,
@@ -438,7 +441,7 @@ const st = StyleSheet.create({
   },
   waveWhite: {
     position: "absolute",
-    bottom: -64,
+    bottom: -66,
     left: -30,
     right: -30,
     height: 82,
@@ -448,19 +451,19 @@ const st = StyleSheet.create({
   },
   body: { flex: 1, backgroundColor: "#FFFFFF" },
   heading: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: "700",
     color: DARK,
     textAlign: "center",
-    marginBottom: 8,
+    marginBottom: 4,
   },
   pillIn: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: INPUT_BG,
     borderRadius: 999,
-    height: 48,
-    paddingHorizontal: 18,
+    height: 44,
+    paddingHorizontal: 16,
     gap: 8,
   },
   input: { flex: 1, fontSize: 14.5, color: DARK, padding: 0 },
@@ -472,32 +475,32 @@ const st = StyleSheet.create({
     marginTop: -2,
   },
   rememberRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  metaText: { fontSize: 12.5, color: MUTED },
-  metaLink: { fontSize: 12.5, color: MUTED, fontWeight: "600" },
+  metaText: { fontSize: 12, color: MUTED },
+  metaLink: { fontSize: 12, color: MUTED, fontWeight: "600" },
   solidBtn: {
-    height: 48,
+    height: 44,
     borderRadius: 999,
     backgroundColor: YELLOW,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: 2,
   },
   solidBtnT: { fontSize: 15, fontWeight: "700", color: DARK },
   outlineBtn: {
-    height: 48,
+    height: 44,
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
     borderColor: AMBER,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: 2,
   },
   outlineBtnT: { fontSize: 15, fontWeight: "700", color: AMBER },
-  switchRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: 2 },
-  switchLabel: { fontSize: 12.5, color: MUTED },
-  switchLink: { fontSize: 12.5, fontWeight: "700", color: AMBER },
-  socialBlock: { alignItems: "center", gap: 12, marginTop: 6 },
+  switchRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: 0 },
+  switchLabel: { fontSize: 12, color: MUTED },
+  switchLink: { fontSize: 12, fontWeight: "700", color: AMBER },
+  socialBlock: { alignItems: "center", gap: 8, marginTop: 2 },
   orRow: { flexDirection: "row", alignItems: "center", gap: 10, width: "100%" },
   line: { flex: 1, height: 1, backgroundColor: "#E5E5EA" },
   or: { fontSize: 11.5, color: "#8E8E93", fontWeight: "600" },
