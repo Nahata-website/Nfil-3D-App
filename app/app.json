@@ -15,7 +15,13 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.nfil3d.app"
+      "bundleIdentifier": "com.nfil3d.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Allow NFIL3D to choose a profile photo.",
+        "NSCameraUsageDescription": "Allow NFIL3D to take a profile photo."
+      }
     },
     "android": {
       "package": "com.nfil3d.app",
@@ -28,7 +34,9 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-font",
+      "expo-image-picker"
     ],
     "extra": {
       "supabaseUrl": "https://fkxgxmvqkgrecmflsrwm.supabase.co",
