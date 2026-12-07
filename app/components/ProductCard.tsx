@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 import { inr, exGst } from "../lib/supabase";
 import { useColors } from "../lib/theme";
 import { useStore, addToCart, setQty, toggleSaveP } from "../lib/store";
-import Reveal from "./Reveal";
 
 export type Product = {
   id: string; name: string; material?: string;
@@ -28,9 +27,8 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
   };
 
   return (
-    <Reveal distance={14} style={{ flex: 1 }}>
     <Pressable
-      style={({ pressed }) => [styles.wrap, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}
+      style={({ pressed }) => [styles.wrap, pressed && { opacity: 0.88 }]}
       onPress={() => router.push(`/product/${p.id}`)}
     >
       <View style={[styles.ph, { backgroundColor: "#FFFFFF", borderColor: c.sep }]}>
@@ -78,7 +76,6 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
         excl. GST{typeof stock === "number" ? (stock > 0 ? "" : " · Out of stock") : ""}
       </Text>
     </Pressable>
-    </Reveal>
   );
 }
 

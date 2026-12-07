@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,19 +26,18 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
 
   useEffect(() => {
     if (tabW > 0) {
-      Animated.spring(slideX, {
+      Animated.timing(slideX, {
         toValue: state.index * tabW,
-        damping: 18,
-        stiffness: 185,
-        mass: 0.72,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     }
     scales.forEach((anim, i) => {
-      Animated.spring(anim, {
+      Animated.timing(anim, {
         toValue: i === state.index ? 1 : 0,
-        damping: 16,
-        stiffness: 200,
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     });
