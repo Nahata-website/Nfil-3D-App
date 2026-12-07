@@ -30,7 +30,6 @@ export default function Shop() {
       const { data: p } = await supabase
         .from("products")
         .select("id,name,material,price,regular_price,image_url,category")
-        .in("category", ["filament", "printer", "pen"])
         .order("name");
       const { data: s } = await supabase.from("stock").select("product_id,quantity");
       // Only filaments, 3D printers and 3D pens belong in the Shop.

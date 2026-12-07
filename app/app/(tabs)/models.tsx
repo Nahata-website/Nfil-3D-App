@@ -1,14 +1,21 @@
 // Models: community 3D models to print, browsed by category.
-// Shop products don't appear here. There's no model feed in the backend yet,
-// so categories show an honest empty state until models are published.
-import { useState } from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView, Alert, useWindowDimensions } from "react-native";
+// Shop products don't appear here. The model collections published on
+// nfil3d.com are listed first; categories show an empty state until the
+// community feed exists.
+import { useEffect, useState } from "react";
+import { View, Text, Pressable, StyleSheet, ScrollView, Alert, Linking, useWindowDimensions } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
 import { supabase } from "../../lib/supabase";
 import Header, { HEADER_H } from "../../components/Header";
+import { itemKind } from "../../lib/catalog";
+
+type Collection = { id: string; name: string; image_url: string; source_url: string | null };
+// "🪖 Best 3D printable models for…" → "Best 3D printable models for…"
+const cleanName = (n: string) => n.replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
 type Cat = { key: string; label: string; icon: any; tint: string };
 const CATEGORIES: Cat[] = [
@@ -34,6 +41,14 @@ export default function Models() {
   const [cat, setCat] = useState<string | null>(null);
   const tileW = (Math.min(width, 720) - 18 * 2 - 12) / 2;
   const current = CATEGORIES.find((x) => x.key === cat) ?? null;
+  const [collections, setCollections] = useState<Collection[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from("products").select("id,name,image_url,source_url,category").order("name");
+      setCollections(((data as any[]) ?? []).filter((p) => itemKind(p) === "model"));
+    })();
+  }, []);
 
   async function share() {
     const { data } = await supabase.auth.getUser();
@@ -99,6 +114,25 @@ export default function Models() {
           </View>
         ) : (
           <View style={{ paddingHorizontal: 18, gap: 10 }}>
+            {collections.length > 0 && (
+              <>
+                <View style={[styles.row, { alignItems: "baseline" }]}>
+                  <Text style={{ color: c.label, fontWeight: "700", fontSize: 17, flex: 1 }}>Model collections</Text>
+                  <Text style={{ color: c.label2, fontSize: 13 }}>{collections.length} on nfil3d.com</Text>
+                </View>
+                <View style={[styles.grid, { marginBottom: 12 }]}>
+                  {collections.map((m) => (
+                    <Pressable key={m.id} accessibilityRole="link" accessibilityLabel={cleanName(m.name)}
+                      onPress={() => m.source_url && Linking.openURL(m.source_url)} style={{ width: tileW, gap: 6 }}>
+                      <View style={[styles.cover, { backgroundColor: c.fill }]}>
+                        <Image source={{ uri: m.image_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
+                      </View>
+                      <Text numberOfLines={2} style={{ color: c.label, fontWeight: "600", fontSize: 13, lineHeight: 17 }}>{cleanName(m.name)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
             <Text style={{ color: c.label, fontWeight: "700", fontSize: 17 }}>Browse categories</Text>
             <View style={styles.grid}>
               {CATEGORIES.map((x) => (
@@ -126,6 +160,7 @@ const styles = StyleSheet.create({
   segBtn: { flex: 1, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  cover: { aspectRatio: 1, borderRadius: 16, overflow: "hidden" },
   tile: { gap: 10, padding: 14, borderRadius: 16 },
   tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   empty: { alignItems: "center", gap: 10, padding: 24, borderRadius: 20 },

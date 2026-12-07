@@ -21,11 +21,17 @@ function material(name: string): string {
   if (l.includes("pla")) return "PLA+";
   return "";
 }
-function category(cats: any[]): string {
+// Many filament ranges on the site ("Premium HS PLA+", "PETG Clear Series",
+// "HI ABS +") don't say "filament", and 3D pen refill packs sit under
+// filaments, so the product name is checked as well as its categories.
+function category(cats: any[], name = ""): string {
   const names = (cats ?? []).map((c) => c.name.toLowerCase()).join(" ");
-  if (names.includes("filament")) return "filament";
+  const n = name.toLowerCase();
+  if (names.includes("3d models") || /printable models|stl files|printer files|papercraft/.test(n)) return "model";
+  if (/3d\s*pen/.test(n) || names.includes("pen")) return "pen";
   if (names.includes("printer")) return "printer";
-  if (names.includes("pen")) return "pen";
+  if (names.includes("filament") || /\b(pla\+?|rpla|petg|abs\+?|tpu|asa|hips|nylon|resin)\b|1\.75\s*mm/.test(n + " " + names)) return "filament";
+  if (/\b(printer|ender|halot|creality)\b/.test(n)) return "printer";
   return "other";
 }
 
@@ -47,7 +53,7 @@ Deno.serve(async () => {
         p_woo: p.id,
         p_sku: p.sku ?? "",
         p_name: p.name,
-        p_category: category(p.categories),
+        p_category: category(p.categories, p.name),
         p_material: material(p.name),
         p_price: Number(p.price || p.regular_price || 0),
         p_regular: Number(p.regular_price || 0),

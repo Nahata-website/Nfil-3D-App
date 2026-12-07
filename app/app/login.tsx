@@ -1,21 +1,21 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet, Alert, ScrollView, ActivityIndicator, useWindowDimensions } from "react-native";
-import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
-import { LOGIN } from "../components/banners";
+import { LOGIN_ASPECT } from "../components/banners";
+import LoginCarousel from "../components/LoginCarousel";
 
 export default function Login() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  // Keep the whole sign-in card on screen: the hero takes at most ~38% of the height.
-  const heroH = Math.min(width / 0.92, Math.max(220, height * 0.38));
+  // Banners fill the width; on short screens they're capped so the sign-in card stays on screen.
+  const heroH = Math.min(width / LOGIN_ASPECT, Math.max(220, height * 0.42));
   const dark = useStore((s) => s.theme) === "dark";
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -50,7 +50,9 @@ export default function Login() {
       setBusy(false);
       if (error) return Alert.alert("Couldn’t start guest mode", error.message);
     }
-    router.replace("/(tabs)");
+    // Shown as the periodic reminder: return to where the guest was.
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
   }
 
   const Social = ({ icon, label, bg, fg, border, onPress }: any) => (
@@ -61,24 +63,15 @@ export default function Login() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: dark ? "#081529" : "#FCF7EF" }}>
+    <View style={{ flex: 1, backgroundColor: dark ? "#0C0C0E" : "#fff" }}>
       {/* hero */}
       <View style={{ position: "relative" }}>
-        {/* Whole banner stays visible; a blurred copy fills the sides on wide/short screens. */}
-        <View style={[st.hero, { height: heroH, overflow: "hidden" }]}>
-          <Image source={dark ? LOGIN.dark : LOGIN.light} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
-          <Image source={dark ? LOGIN.dark : LOGIN.light} style={StyleSheet.absoluteFill} contentFit="contain" />
-        </View>
+        <LoginCarousel width={width} height={heroH} dotColor={dark ? "#fff" : "#111"} />
         <Pressable onPress={browseGuest} hitSlop={8} accessibilityRole="button" accessibilityLabel="Skip and browse as guest" style={[st.skip, { top: insets.top + 8 }]}>
           <Ionicons name="close" size={19} color="#fff" />
         </Pressable>
       </View>
 
-      <View style={[st.strip, { backgroundColor: dark ? "#081529" : "#FCF7EF" }]}>
-        <View style={st.dash} />
-        <Text style={{ color: dark ? "#fff" : "#1A1A1A", fontWeight: "600", fontSize: 14, letterSpacing: 0.4 }}>Print Your Imagination</Text>
-        <View style={st.dash} />
-      </View>
 
       <ScrollView style={st.sheet} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: insets.bottom + 18, gap: 10 }}>
         <Text style={st.h}>Sign in to NFIL3D</Text>
@@ -118,10 +111,7 @@ export default function Login() {
 }
 
 const st = StyleSheet.create({
-  hero: { width: "100%" },
   skip: { position: "absolute", right: 14, width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.40)", alignItems: "center", justifyContent: "center" },
-  strip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 8 },
-  dash: { width: 22, height: 2, backgroundColor: "#F5A623", borderRadius: 2 },
   sheet: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 26, borderTopRightRadius: 26 },
   h: { fontSize: 20, fontWeight: "700", color: "#0C0C0E", marginBottom: 4 },
   social: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 48, borderRadius: 13 },

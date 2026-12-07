@@ -23,10 +23,13 @@ export const GUEST = {
   light: require("../assets/banners/guest-light.webp"),
   dark: require("../assets/banners/guest-dark.webp"),
 };
-export const LOGIN = {
-  light: require("../assets/banners/login-light.webp"),
-  dark: require("../assets/banners/login-dark.webp"),
-};
+// Sign-in carousel (1290 × 1000 px each), shown in this order.
+export const LOGIN_SLIDES = [
+  { label: "Premium PLA+ filaments", image: require("../assets/banners/login-filaments.webp") },
+  { label: "3D printers for every creator", image: require("../assets/banners/login-printers.webp") },
+  { label: "3D pen kits", image: require("../assets/banners/login-pens.webp") },
+];
+export const LOGIN_ASPECT = 1290 / 1000;
 // NFIL3D wordmark: ink version on light backgrounds, white version on dark.
 export const LOGO = {
   light: require("../assets/brand/logo-ink.png"),
