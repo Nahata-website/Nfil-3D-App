@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase, inr, exGst } from "../../lib/supabase";
 import { addToCart, useStore, cartCount, toggleSaveP } from "../../lib/store";
 import { useColors } from "../../lib/theme";
+import ProductCard from "../../components/ProductCard";
 
 type Product = { id: string; name: string; material: string; price: number; regular_price: number | null; image_url: string; category: string };
 
@@ -40,6 +41,8 @@ export default function ProductDetail() {
   const saved = useStore((s) => s.savedP.includes(String(id)));
   const [p, setP] = useState<Product | null>(null);
   const [family, setFamily] = useState<Product[]>([]);
+  const [related, setRelated] = useState<Product[]>([]);
+  const [relatedStock, setRelatedStock] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(0);
   const [added, setAdded] = useState(false);
   const [n, setN] = useState(1);
@@ -55,6 +58,22 @@ export default function ProductDetail() {
           .from("products").select("id,name,material,price,regular_price,image_url,category")
           .eq("category", "filament").eq("material", data.material).order("name");
         setFamily((fam as any) ?? []);
+      }
+      const { data: more } = await supabase
+        .from("products")
+        .select("id,name,material,price,regular_price,image_url,category")
+        .in("category", ["filament", "printer", "pen"])
+        .gt("price", 0)
+        .neq("id", id)
+        .order("name")
+        .limit(12);
+      const list = ((more as any[]) ?? []).sort((a, b) =>
+        (a.category === data?.category ? 0 : 1) - (b.category === data?.category ? 0 : 1)
+      ).slice(0, 6);
+      setRelated(list);
+      if (list.length > 0) {
+        const { data: stAll } = await supabase.from("stock").select("product_id,quantity").in("product_id", list.map((x) => x.id));
+        setRelatedStock(Object.fromEntries((stAll ?? []).map((r: any) => [r.product_id, r.quantity])));
       }
     })();
     const ch = supabase.channel("stock-" + id)
@@ -82,7 +101,7 @@ export default function ProductDetail() {
           <GlassBtn c={c} style={{ top: insets.top + 6, left: 16 }} icon="chevron-back" onPress={() => router.back()} />
           <GlassBtn c={c} style={{ top: insets.top + 6, right: 64 }} icon={saved ? "heart" : "heart-outline"} color={saved ? c.heart : undefined} onPress={() => toggleSaveP(p.id)} />
           <View style={{ position: "absolute", top: insets.top + 6, right: 16 }}>
-            <GlassBtn c={c} icon="cart-outline" onPress={() => router.push("/cart")} />
+            <GlassBtn c={c} style={{ position: "relative" }} icon="cart-outline" onPress={() => router.push("/cart")} />
             {count > 0 && <View style={[styles.cartBadge, { backgroundColor: c.accent }]}><Text style={styles.cartBadgeT}>{count}</Text></View>}
           </View>
         </View>
@@ -158,6 +177,24 @@ export default function ProductDetail() {
               </View>
             ))}
           </View>
+          {/* more products */}
+          {related.length > 0 && (
+            <View style={{ gap: 12, marginTop: 12 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={[styles.secTitle, { color: c.label }]}>More products</Text>
+                <Pressable onPress={() => router.push("/shop")}>
+                  <Text style={{ color: c.label2, fontWeight: "600", fontSize: 13 }}>See all</Text>
+                </Pressable>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 18 }}>
+                {related.map((item) => (
+                  <View key={item.id} style={{ width: "48%" }}>
+                    <ProductCard p={item} stock={relatedStock[item.id]} />
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
       </ScrollView>
 
