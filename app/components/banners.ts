@@ -27,7 +27,9 @@ export const LOGIN = {
   light: require("../assets/banners/login-light.webp"),
   dark: require("../assets/banners/login-dark.webp"),
 };
+// NFIL3D wordmark: ink version on light backgrounds, white version on dark.
 export const LOGO = {
-  light: require("../assets/banners/logo-light.webp"),
-  dark: require("../assets/banners/logo-dark.webp"),
+  light: require("../assets/brand/logo-ink.png"),
+  dark: require("../assets/brand/logo-white.png"),
 };
+export const LOGO_ASPECT = 560 / 254;

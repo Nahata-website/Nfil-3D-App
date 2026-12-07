@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, StyleSheet, Alert, ScrollView, ActivityIndicator } from "react-native";
+import { View, Text, TextInput, Pressable, StyleSheet, Alert, ScrollView, ActivityIndicator, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
@@ -11,6 +12,10 @@ import { LOGIN } from "../components/banners";
 export default function Login() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { width, height } = useWindowDimensions();
+  // Keep the whole sign-in card on screen: the hero takes at most ~38% of the height.
+  const heroH = Math.min(width / 0.92, Math.max(220, height * 0.38));
   const dark = useStore((s) => s.theme) === "dark";
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
@@ -37,10 +42,15 @@ export default function Login() {
     if (error) Alert.alert(`${provider} sign-in`, "Enable this provider in Supabase Auth to use it.");
   }
   async function browseGuest() {
-    setBusy(true);
-    const { error } = await supabase.auth.signInAnonymously();
-    setBusy(false);
-    if (error) Alert.alert("Couldn’t start guest mode", error.message);
+    // Already browsing as a guest (opened Sign in from Profile): just go back to the app.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      setBusy(true);
+      const { error } = await supabase.auth.signInAnonymously();
+      setBusy(false);
+      if (error) return Alert.alert("Couldn’t start guest mode", error.message);
+    }
+    router.replace("/(tabs)");
   }
 
   const Social = ({ icon, label, bg, fg, border, onPress }: any) => (
@@ -54,8 +64,12 @@ export default function Login() {
     <View style={{ flex: 1, backgroundColor: dark ? "#081529" : "#FCF7EF" }}>
       {/* hero */}
       <View style={{ position: "relative" }}>
-        <Image source={dark ? LOGIN.dark : LOGIN.light} style={st.hero} contentFit="cover" />
-        <Pressable onPress={browseGuest} hitSlop={8} style={[st.skip, { top: insets.top + 8 }]}>
+        {/* Whole banner stays visible; a blurred copy fills the sides on wide/short screens. */}
+        <View style={[st.hero, { height: heroH, overflow: "hidden" }]}>
+          <Image source={dark ? LOGIN.dark : LOGIN.light} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
+          <Image source={dark ? LOGIN.dark : LOGIN.light} style={StyleSheet.absoluteFill} contentFit="contain" />
+        </View>
+        <Pressable onPress={browseGuest} hitSlop={8} accessibilityRole="button" accessibilityLabel="Skip and browse as guest" style={[st.skip, { top: insets.top + 8 }]}>
           <Ionicons name="close" size={19} color="#fff" />
         </Pressable>
       </View>
@@ -66,7 +80,7 @@ export default function Login() {
         <View style={st.dash} />
       </View>
 
-      <ScrollView style={st.sheet} contentContainerStyle={{ padding: 24, paddingBottom: insets.bottom + 24, gap: 11 }}>
+      <ScrollView style={st.sheet} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: insets.bottom + 18, gap: 10 }}>
         <Text style={st.h}>Sign in to NFIL3D</Text>
 
         {!showPhone ? (
@@ -104,13 +118,13 @@ export default function Login() {
 }
 
 const st = StyleSheet.create({
-  hero: { width: "100%", aspectRatio: 0.92 },
+  hero: { width: "100%" },
   skip: { position: "absolute", right: 14, width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.40)", alignItems: "center", justifyContent: "center" },
-  strip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 10 },
+  strip: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 8 },
   dash: { width: 22, height: 2, backgroundColor: "#F5A623", borderRadius: 2 },
   sheet: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 26, borderTopRightRadius: 26 },
   h: { fontSize: 20, fontWeight: "700", color: "#0C0C0E", marginBottom: 4 },
-  social: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 50, borderRadius: 13 },
+  social: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 48, borderRadius: 13 },
   orRow: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 2 },
   line: { flex: 1, height: 1, backgroundColor: "#ECECEF" },
   or: { color: "#9A9AA0", fontSize: 12 },

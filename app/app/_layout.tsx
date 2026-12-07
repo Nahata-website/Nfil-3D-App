@@ -29,11 +29,14 @@ export default function RootLayout() {
   }, [ready, fontsLoaded]);
 
   useEffect(() => {
-    if (!ready) return;
+    // Wait until the navigator is rendered; redirecting earlier crashes expo-router.
+    if (!ready || !fontsLoaded) return;
     const inAuth = segments[0] === "login";
+    const account = !!session && !session.user.is_anonymous;
     if (!session && !inAuth) router.replace("/login");
-    else if (session && inAuth) router.replace("/(tabs)");
-  }, [session, ready, segments]);
+    // Guests may open Sign in from Profile; only real accounts are sent away from it.
+    else if (account && inAuth) router.replace("/(tabs)");
+  }, [session, ready, fontsLoaded, segments]);
 
   if (!fontsLoaded || !ready) return null;
 
