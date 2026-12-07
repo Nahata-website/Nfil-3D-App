@@ -1,6 +1,6 @@
 // Frosted-glass app header — sticky, translucent, colour from the page shows through.
 import React from "react";
-import { View, Pressable, StyleSheet, Text } from "react-native";
+import { View, Pressable, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,15 +23,15 @@ export default function Header({ title }: { title?: string }) {
       tint={c.glassTint}
       style={[styles.wrap, { paddingTop: insets.top + 6, backgroundColor: c.glass, borderBottomColor: c.sep }]}
     >
-      <Image source={theme === "dark" ? LOGO.dark : LOGO.light} accessibilityLabel="NFIL3D" style={styles.logo} contentFit="contain" />
+      <Image source={theme === "dark" ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" />
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Switch appearance" hitSlop={8} onPress={toggleTheme}>
+        <Pressable hitSlop={8} onPress={toggleTheme}>
           <Ionicons name={theme === "dark" ? "sunny-outline" : "moon-outline"} size={22} color={c.label} />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={8} onPress={() => router.push("/notifications")}>
+        <Pressable hitSlop={8} onPress={() => router.push("/notifications")}>
           <Ionicons name="notifications-outline" size={23} color={c.label} />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cart" hitSlop={8} onPress={() => router.push("/cart")}>
+        <Pressable hitSlop={8} onPress={() => router.push("/cart")}>
           <Ionicons name="cart-outline" size={24} color={c.label} />
           {count > 0 && (
             <View style={[styles.badge, { backgroundColor: c.accent }]}>

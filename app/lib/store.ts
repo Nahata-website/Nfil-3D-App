@@ -22,7 +22,11 @@ type State = {
   address: Address;
 };
 
-const DEFAULT_ADDRESS: Address = { name: "", line: "", phone: "" };
+const DEFAULT_ADDRESS: Address = {
+  name: "Suraj Rewadia",
+  line: "Flat 302, Shivalik Residency, Satellite, Ahmedabad 380015",
+  phone: "+91 98250 00210",
+};
 
 let state: State = { cart: [], gstOn: true, theme: "light", savedP: [], address: DEFAULT_ADDRESS };
 const listeners = new Set<() => void>();

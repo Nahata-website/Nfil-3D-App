@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import { useStore, toggleSaveP } from "../../lib/store";
-import { requireAccount } from "../../lib/auth";
 import Header, { HEADER_H } from "../../components/Header";
 
 type Item = { id: string; name: string; category: string; image_url: string };
@@ -92,13 +91,12 @@ export default function Models() {
 }
 
 function ModelCard({ m, c, onOpen }: { m: Item; c: any; onOpen: () => void }) {
-  const router = useRouter();
   const saved = useStore((s) => s.savedP.includes(m.id));
   return (
     <Pressable style={{ flex: 1, gap: 8 }} onPress={onOpen}>
       <View style={[styles.ph, { backgroundColor: c.ph }]}>
         <Image source={{ uri: m.image_url }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={120} />
-        <Pressable hitSlop={8} style={styles.heart} onPress={(e) => { e.stopPropagation(); if (requireAccount(router)) toggleSaveP(m.id); }}>
+        <Pressable hitSlop={8} style={styles.heart} onPress={(e) => { e.stopPropagation(); toggleSaveP(m.id); }}>
           <Ionicons name={saved ? "heart" : "heart-outline"} size={16} color={saved ? c.heart : "#fff"} />
         </Pressable>
       </View>
