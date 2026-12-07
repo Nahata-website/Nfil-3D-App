@@ -1,7 +1,7 @@
 // Global Poppins typography. Loads the weights the UI uses and patches
 // <Text>/<TextInput> so every label picks the right Poppins family for its
 // fontWeight automatically — no need to touch each screen's styles.
-import { Text, TextInput, StyleSheet } from "react-native";
+import { Platform, Text, TextInput, StyleSheet } from "react-native";
 import { useFonts } from "expo-font";
 import {
   Poppins_400Regular,
@@ -44,7 +44,10 @@ function patch(Comp: any) {
       ...el,
       props: {
         ...el.props,
-        style: [{ fontFamily: fam }, el.props.style, { fontWeight: undefined }],
+        // react-native-web hands DOM elements a plain style object; an array crashes the web build.
+        style: Platform.OS === "web"
+          ? { fontFamily: fam, ...flat, fontWeight: undefined }
+          : [{ fontFamily: fam }, el.props.style, { fontWeight: undefined }],
       },
     };
   };

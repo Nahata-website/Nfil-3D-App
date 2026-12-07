@@ -1,9 +1,11 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
 
 export default function TabsLayout() {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const icon = (name: any) => ({ color, size }: { color: string; size: number }) =>
     <Ionicons name={name} size={size} color={color} />;
 
@@ -16,9 +18,10 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: c.card,
           borderTopColor: c.sep,
-          height: 84,
+          // Sized from the real safe area so the bar isn't oversized on web or older phones.
+          height: 56 + insets.bottom,
           paddingTop: 6,
-          paddingBottom: 26,
+          paddingBottom: Math.max(insets.bottom, 6),
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
       }}

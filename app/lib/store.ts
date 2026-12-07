@@ -13,6 +13,10 @@ export type CartLine = {
 };
 
 export type Address = { name: string; line: string; phone: string };
+/** Name and photo shown on Profile. The photo is kept on this device. */
+export type ProfileInfo = { name: string; photo: string | null };
+export type Prefs = { followSystem: boolean; orderUpdates: boolean; offers: boolean; newModels: boolean };
+const DEFAULT_PREFS: Prefs = { followSystem: true, orderUpdates: true, offers: true, newModels: false };
 
 type State = {
   cart: CartLine[];
@@ -20,6 +24,8 @@ type State = {
   theme: "light" | "dark";
   savedP: string[]; // wishlisted product ids
   address: Address;
+  profile: ProfileInfo;
+  prefs: Prefs;
 };
 
 const DEFAULT_ADDRESS: Address = {
@@ -28,7 +34,10 @@ const DEFAULT_ADDRESS: Address = {
   phone: "+91 98250 00210",
 };
 
-let state: State = { cart: [], gstOn: true, theme: "light", savedP: [], address: DEFAULT_ADDRESS };
+let state: State = {
+  cart: [], gstOn: true, theme: "light", savedP: [], address: DEFAULT_ADDRESS,
+  profile: { name: "", photo: null }, prefs: DEFAULT_PREFS,
+};
 const listeners = new Set<() => void>();
 
 function emit() { listeners.forEach((l) => l()); }
@@ -42,28 +51,33 @@ async function persist() {
       ["theme", state.theme],
       ["savedP", JSON.stringify(state.savedP)],
       ["address", JSON.stringify(state.address)],
+      ["profile", JSON.stringify(state.profile)],
+      ["prefs", JSON.stringify(state.prefs)],
     ]);
   } catch {}
 }
 
 export async function hydrate() {
   try {
-    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP", "address"]);
+    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP", "address", "profile", "prefs"]);
     const map = Object.fromEntries(pairs);
-    // Auto-match the phone's system theme (user can still toggle in-session).
+    const prefs: Prefs = { ...DEFAULT_PREFS, ...(map.prefs ? JSON.parse(map.prefs) : {}) };
+    // Match the phone's appearance unless the user turned that off in Settings.
     const sys = Appearance.getColorScheme();
     state = {
       cart: map.cart ? JSON.parse(map.cart) : [],
       gstOn: map.gstOn !== "0",
-      theme: sys === "dark" ? "dark" : "light",
+      theme: prefs.followSystem ? (sys === "dark" ? "dark" : "light") : map.theme === "dark" ? "dark" : "light",
       savedP: map.savedP ? JSON.parse(map.savedP) : [],
       address: map.address ? JSON.parse(map.address) : DEFAULT_ADDRESS,
+      profile: map.profile ? { name: "", photo: null, ...JSON.parse(map.profile) } : { name: "", photo: null },
+      prefs,
     };
     emit();
     // keep following the system setting while the app is open
-    Appearance.addChangeListener(({ colorScheme }) =>
-      set({ theme: colorScheme === "dark" ? "dark" : "light" })
-    );
+    Appearance.addChangeListener(({ colorScheme }) => {
+      if (state.prefs.followSystem) set({ theme: colorScheme === "dark" ? "dark" : "light" });
+    });
   } catch {}
 }
 
@@ -90,7 +104,19 @@ export function removeLine(id: string) { set({ cart: state.cart.filter((c) => c.
 export function clearCart() { set({ cart: [] }); }
 export function toggleGst() { set({ gstOn: !state.gstOn }); }
 export function setAddress(a: Address) { set({ address: a }); }
-export function toggleTheme() { set({ theme: state.theme === "dark" ? "light" : "dark" }); }
+// Choosing a theme by hand stops following the system appearance.
+export function toggleTheme() {
+  set({ theme: state.theme === "dark" ? "light" : "dark", prefs: { ...state.prefs, followSystem: false } });
+}
+export function setFollowSystem(on: boolean) {
+  const sys = Appearance.getColorScheme() === "dark" ? "dark" : "light";
+  set({ prefs: { ...state.prefs, followSystem: on }, ...(on ? { theme: sys } : {}) });
+}
+export function setPref(key: Exclude<keyof Prefs, "followSystem">, on: boolean) {
+  set({ prefs: { ...state.prefs, [key]: on } });
+}
+export function setProfile(p: Partial<ProfileInfo>) { set({ profile: { ...state.profile, ...p } }); }
+export function clearSaved() { set({ savedP: [] }); }
 export function isSaved(id: string) { return state.savedP.includes(id); }
 export function toggleSaveP(id: string) {
   set({ savedP: state.savedP.includes(id) ? state.savedP.filter((x) => x !== id) : [...state.savedP, id] });

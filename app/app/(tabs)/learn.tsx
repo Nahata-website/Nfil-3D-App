@@ -28,7 +28,7 @@ export default function Learn() {
       <Header />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + HEADER_H, paddingHorizontal: 18, paddingBottom: 110, gap: 20 }}
+        contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 10, paddingHorizontal: 18, paddingBottom: 32, gap: 20 }}
       >
         <Text style={[styles.title, { color: c.label }]}>Learn</Text>
 

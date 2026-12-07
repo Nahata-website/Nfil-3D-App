@@ -9,10 +9,10 @@ import Header, { HEADER_H } from "../../components/Header";
 import HeroCarousel from "../../components/HeroCarousel";
 import ProductCard, { Product } from "../../components/ProductCard";
 
-const CATS: { label: string; icon: any }[] = [
-  { label: "Filaments", icon: "color-filter-outline" },
-  { label: "Printers", icon: "print-outline" },
-  { label: "3D Pens", icon: "brush-outline" },
+const CATS: { label: string; icon: any; cat: string }[] = [
+  { label: "Filaments", icon: "color-filter-outline", cat: "filament" },
+  { label: "Printers", icon: "print-outline", cat: "printer" },
+  { label: "3D Pens", icon: "brush-outline", cat: "pen" },
 ];
 
 export default function Home() {
@@ -47,13 +47,13 @@ export default function Home() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: insets.top + HEADER_H, paddingHorizontal: 18, paddingBottom: 110, gap: 22 }}
+          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 10, paddingHorizontal: 18, paddingBottom: 32, gap: 22 }}
         >
           <HeroCarousel />
 
           <View style={styles.cats}>
             {CATS.map((cat) => (
-              <Pressable key={cat.label} style={styles.cat} onPress={() => router.push("/shop")}>
+              <Pressable key={cat.label} style={styles.cat} onPress={() => router.push({ pathname: "/shop", params: { cat: cat.cat } })}>
                 <View style={[styles.catIcon, { backgroundColor: c.card }]}>
                   <Ionicons name={cat.icon} size={24} color="#E0A400" />
                 </View>

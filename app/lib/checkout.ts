@@ -15,11 +15,13 @@ export async function createOrder(args: {
   deliveryFee: number;
   payMethod: "upi" | "card" | "cod";
   address: any;
+  discount?: number;        // bank offer shown at checkout; PayU confirms it at payment
+  offerId?: string | null;
 }): Promise<PlacedOrder> {
-  const { cart, gstOn, deliveryFee, payMethod, address } = args;
+  const { cart, gstOn, deliveryFee, payMethod, address, discount = 0 } = args;
   const exSub = cart.reduce((a, c) => a + (c.price / (1 + GST_RATE)) * c.qty, 0);
   const gst = gstOn ? exSub * GST_RATE : 0;
-  const total = exSub + gst + deliveryFee;
+  const total = Math.max(0, exSub + gst + deliveryFee - discount);
 
   const { data: user } = await supabase.auth.getUser();
   const mode = payMethod === "cod" ? "cod" : "payu";
