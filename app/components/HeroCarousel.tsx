@@ -11,7 +11,7 @@ const SLIDES: { key: HeroKey; route: string }[] = [
   { key: "ideas", route: "/shop?cat=filament" },
   { key: "design", route: "/shop?cat=printer" },
   { key: "imagination", route: "/shop?cat=pen" },
-  { key: "quiz", route: "/quiz" },
+  { key: "printers", route: "/shop?cat=printer" },
 ];
 
 export default function HeroCarousel() {

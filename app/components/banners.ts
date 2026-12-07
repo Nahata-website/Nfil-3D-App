@@ -12,9 +12,9 @@ export const HERO = {
     light: require("../assets/banners/hero-imagination-light.webp"),
     dark: require("../assets/banners/hero-imagination-dark.webp"),
   },
-  quiz: {
-    light: require("../assets/banners/quiz-light.webp"),
-    dark: require("../assets/banners/quiz-dark.webp"),
+  printers: {
+    light: require("../assets/banners/login-printers.webp"),
+    dark: require("../assets/banners/login-printers.webp"),
   },
 };
 export type HeroKey = keyof typeof HERO;
