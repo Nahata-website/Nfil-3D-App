@@ -18,9 +18,11 @@ export default function HeroCarousel() {
   const c = useColors();
   const dark = useStore((s) => s.theme) === "dark";
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
-  const W = Math.max(1, containerW - 40); // screen padding 20 each side
+  const px = containerW < 380 ? 16 : 20;
+  const W = Math.max(1, containerW - px * 2);
+  const H = Math.min(W, Math.max(230, Math.round(height * 0.42)));
   const ref = useRef<ScrollView>(null);
   const [idx, setIdx] = useState(0);
   const idxRef = useRef(0);
@@ -54,7 +56,7 @@ export default function HeroCarousel() {
           <Pressable key={s.key} onPress={() => router.push(s.route as any)} style={{ width: W }}>
             <Image
               source={dark ? HERO[s.key].dark : HERO[s.key].light}
-              style={{ width: W, height: W, borderRadius: 24 }}
+              style={{ width: W, height: H, borderRadius: 24 }}
               contentFit="cover"
               transition={150}
             />

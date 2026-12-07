@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +20,10 @@ export default function Home() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
+  const px = containerW < 380 ? 16 : 20;
+  const cardW = Math.min(164, Math.max(136, Math.round((containerW - px * 2 - 12) * 0.44)));
   const [products, setProducts] = useState<Product[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -68,7 +72,7 @@ export default function Home() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: 20, paddingBottom: 96, gap: 26 }}
+          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: px, paddingBottom: 96, gap: 24 }}
         >
           <Reveal delay={0}>
             <HeroCarousel />
@@ -167,7 +171,7 @@ export default function Home() {
             <Section title="Top Selling" onMore={() => router.push("/shop")} c={c}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
                 {topSelling.map((p) => (
-                  <View key={p.id} style={{ width: 150 }}>
+                  <View key={p.id} style={{ width: cardW }}>
                     <ProductCard p={p} stock={stock[p.id]} />
                   </View>
                 ))}
@@ -181,7 +185,7 @@ export default function Home() {
             <Section title="Best deals" onMore={() => router.push("/shop")} c={c}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
                 {deals.map((p) => (
-                  <View key={p.id} style={{ width: 150 }}>
+                  <View key={p.id} style={{ width: cardW }}>
                     <ProductCard p={p} stock={stock[p.id]} />
                   </View>
                 ))}

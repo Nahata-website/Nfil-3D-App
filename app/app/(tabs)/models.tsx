@@ -3,7 +3,7 @@
 // nfil3d.com are listed first; categories show an empty state until the
 // community feed exists.
 import { useEffect, useState } from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView, Alert, Linking, useWindowDimensions } from "react-native";
+import { View, Text, Pressable, StyleSheet, ScrollView, Alert, Linking, Platform, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -39,7 +39,8 @@ export default function Models() {
   const { width } = useWindowDimensions();
   const [feed, setFeed] = useState<(typeof FEEDS)[number]>("For You");
   const [cat, setCat] = useState<string | null>(null);
-  const tileW = (Math.min(width, 720) - 18 * 2 - 12) / 2;
+  const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
+  const tileW = Math.max(120, (containerW - 18 * 2 - 12) / 2);
   const current = CATEGORIES.find((x) => x.key === cat) ?? null;
   const [collections, setCollections] = useState<Collection[]>([]);
 
