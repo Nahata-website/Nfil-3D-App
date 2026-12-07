@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "NFIL3D",
+    "slug": "nfil3d-app",
+    "owner": "nfil3d",
+    "scheme": "nfil3d",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.nfil3d.app"
+    },
+    "android": {
+      "package": "com.nfil3d.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "extra": {
+      "supabaseUrl": "https://fkxgxmvqkgrecmflsrwm.supabase.co",
+      "supabaseAnonKey": "sb_publishable_qc36EpE-pMjEe0GhjPxH6g_mDN1BpEP",
+      "eas": {
+        "projectId": "570f5437-0a3d-4fd0-92be-63ba4a79c17d"
+      }
+    }
+  }
+}

@@ -1,0 +1,272 @@
+import { useEffect, useState } from "react";
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { supabase } from "../../lib/supabase";
+import { useColors } from "../../lib/theme";
+import Header, { HEADER_H } from "../../components/Header";
+import HeroCarousel from "../../components/HeroCarousel";
+import ProductCard, { Product } from "../../components/ProductCard";
+import Reveal from "../../components/Reveal";
+
+const CATS: { label: string; icon: any; cat: string }[] = [
+  { label: "Filaments", icon: "color-filter-outline", cat: "filament" },
+  { label: "Printers", icon: "print-outline", cat: "printer" },
+  { label: "3D Pens", icon: "brush-outline", cat: "pen" },
+];
+
+export default function Home() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const { data: p } = await supabase
+        .from("products")
+        .select("id,name,material,price,regular_price,image_url,category")
+        .order("name");
+      const { data: s } = await supabase.from("stock").select("product_id,quantity");
+      setProducts((p as any) ?? []);
+      setStock(Object.fromEntries((s ?? []).map((r: any) => [r.product_id, r.quantity])));
+      setLoading(false);
+    })();
+  }, []);
+
+  const topSelling = products
+    .filter((p: any) => ["filament", "printer", "pen"].includes(p.category) && p.price > 0)
+    .map((p: any) => {
+      const n = p.name.toLowerCase();
+      let score = 0;
+      if ((stock[p.id] ?? 0) > 0) score += 100;
+      if (/\b(n1|n2|mini-n)\b/.test(n)) score += 60;
+      if (n.includes("bright rainbow") || n.includes("turbo-finish") || n.includes("matte hs pla+")) score += 50;
+      if (n.includes("nfil3d") && (n.includes("pen kit") || n.includes("51pcs") || n.includes("41pcs") || n.includes("21pcs"))) score += 40;
+      if (n.includes("nfil3d")) score += 20;
+      if (p.regular_price && p.regular_price > p.price) score += 10;
+      return { p, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map((x) => x.p);
+
+  const deals = products.filter((p: any) => ["filament", "printer", "pen"].includes(p.category) && p.regular_price && p.regular_price > p.price).slice(0, 6);
+  const filaments = products
+    .filter((p: any) => p.category === "filament" && p.price > 0)
+    .sort((a: any, b: any) => ((stock[b.id] ?? 0) > 0 ? 1 : 0) - ((stock[a.id] ?? 0) > 0 ? 1 : 0))
+    .slice(0, 6);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Header />
+      {loading ? (
+        <ActivityIndicator style={{ flex: 1 }} color={c.label} />
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: 20, paddingBottom: 96, gap: 26 }}
+        >
+          <Reveal delay={0}>
+            <HeroCarousel />
+          </Reveal>
+
+          <Reveal delay={70}>
+            <View style={styles.bentoRow}>
+            {/* Left Vibrant Orange-Red Plan Card with dashed inner pills */}
+            <View style={[styles.bentoTall, { backgroundColor: "#FF521B" }]}>
+              <View style={styles.bentoHead}>
+                <Text style={styles.bentoPlanTitle}>{"Print\nCatalog"}</Text>
+                <Pressable
+                  onPress={() => router.push({ pathname: "/shop", params: { cat: "filament" } })}
+                  style={({ pressed }) => [styles.bentoIconCircle, pressed && { transform: [{ scale: 0.9 }] }]}
+                >
+                  <Ionicons name="color-filter-outline" size={18} color="#fff" />
+                </Pressable>
+              </View>
+
+              <View style={{ gap: 10 }}>
+                <Pressable
+                  style={({ pressed }) => [styles.dashedPill, pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 }]}
+                  onPress={() => router.push({ pathname: "/shop", params: { cat: "filament" } })}
+                >
+                  <View style={styles.checkDot}>
+                    <Ionicons name="checkmark" size={13} color="#FF521B" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.dashedTitle}>Filaments</Text>
+                    <Text style={styles.dashedSub}>PLA+ · PETG · TPU</Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.dashedPill, pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 }]}
+                  onPress={() => router.push({ pathname: "/shop", params: { cat: "printer" } })}
+                >
+                  <View style={styles.ringDot} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.dashedTitle}>3D Printers</Text>
+                    <Text style={styles.dashedSub}>N1 · N2 · Mini-N</Text>
+                  </View>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Right Periwinkle-Lavender Action Card with white pill + black circle button */}
+            <Pressable
+              style={({ pressed }) => [
+                styles.bentoTall,
+                { backgroundColor: "#A6B9FF" },
+                pressed && { transform: [{ scale: 0.97 }], opacity: 0.94 },
+              ]}
+              onPress={() => router.push({ pathname: "/shop", params: { cat: "pen" } })}
+            >
+              <View style={{ gap: 6 }}>
+                <Text style={styles.periEyebrow}>NFIL3D · Starter Kits</Text>
+                <Text style={styles.periTitle}>{"Explore 3D\nPens & Free\nSTL Models"}</Text>
+              </View>
+
+              <View style={styles.startPill}>
+                <Text style={styles.startText}>Start</Text>
+                <View style={styles.startCircle}>
+                  <Ionicons name="play" size={14} color="#FFFFFF" />
+                </View>
+              </View>
+            </Pressable>
+          </View>
+          </Reveal>
+
+          {/* Full-width Crisp White Pill Card */}
+          <Reveal delay={140}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.progressCard,
+              { borderColor: c.sep },
+              pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 },
+            ]}
+            onPress={() => router.push("/quiz" as any)}
+          >
+            <View style={styles.progressIcon}>
+              <Ionicons name="sparkles" size={20} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.progressTitle}>Filament Basics Quiz</Text>
+              <Text style={styles.progressSub}>5 questions · Earn rewards</Text>
+            </View>
+            <View style={styles.ringBadge}>
+              <Text style={styles.ringBadgeT}>Go</Text>
+            </View>
+          </Pressable>
+          </Reveal>
+
+          {topSelling.length > 0 && (
+            <Reveal delay={210}>
+            <Section title="Top Selling" onMore={() => router.push("/shop")} c={c}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+                {topSelling.map((p) => (
+                  <View key={p.id} style={{ width: 150 }}>
+                    <ProductCard p={p} stock={stock[p.id]} />
+                  </View>
+                ))}
+              </ScrollView>
+            </Section>
+            </Reveal>
+          )}
+
+          {deals.length > 0 && (
+            <Reveal delay={280}>
+            <Section title="Best deals" onMore={() => router.push("/shop")} c={c}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+                {deals.map((p) => (
+                  <View key={p.id} style={{ width: 150 }}>
+                    <ProductCard p={p} stock={stock[p.id]} />
+                  </View>
+                ))}
+              </ScrollView>
+            </Section>
+            </Reveal>
+          )}
+
+          <Reveal delay={340}>
+          <Section title="Popular filaments" onMore={() => router.push("/shop")} c={c}>
+            <View style={styles.grid}>
+              {filaments.map((p) => (
+                <View key={p.id} style={{ width: "48%" }}>
+                  <ProductCard p={p} stock={stock[p.id]} />
+                </View>
+              ))}
+            </View>
+          </Section>
+          </Reveal>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function Section({ title, onMore, c, children }: any) {
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={styles.secHd}>
+        <Text style={[styles.secTitle, { color: c.label }]}>{title}</Text>
+        <Pressable onPress={onMore} hitSlop={8}>
+          <Text style={{ color: c.label2, fontWeight: "600", fontSize: 14 }}>See all</Text>
+        </Pressable>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  cats: { flexDirection: "row", gap: 10 },
+  cat: { flex: 1, alignItems: "center", gap: 8 },
+  catIcon: {
+    width: 56, height: 56, borderRadius: 17, alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+  },
+  catLabel: { fontSize: 12, fontWeight: "600" },
+  secHd: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  secTitle: { fontSize: 21, fontWeight: "700", letterSpacing: -0.4 },
+  bentoRow: { flexDirection: "row", gap: 12 },
+  bentoTall: { flex: 1, borderRadius: 28, padding: 16, justifyContent: "space-between", minHeight: 224 },
+  bentoHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
+  bentoPlanTitle: { fontSize: 18, fontWeight: "700", lineHeight: 22, color: "#FFFFFF", letterSpacing: -0.3 },
+  bentoIconCircle: {
+    width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.22)",
+    alignItems: "center", justifyContent: "center",
+  },
+  dashedPill: {
+    flexDirection: "row", alignItems: "center", gap: 9,
+    borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.5)",
+    backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 9,
+  },
+  checkDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  ringDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)" },
+  dashedTitle: { fontSize: 12.5, fontWeight: "700", color: "#FFFFFF" },
+  dashedSub: { fontSize: 10.5, color: "rgba(255,255,255,0.85)" },
+  periEyebrow: { fontSize: 11, fontWeight: "600", color: "#1C1C24", opacity: 0.75 },
+  periTitle: { fontSize: 20, fontWeight: "700", lineHeight: 24, letterSpacing: -0.5, color: "#111114" },
+  startPill: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    backgroundColor: "#FFFFFF", borderRadius: 999, height: 50, paddingLeft: 18, paddingRight: 5,
+  },
+  startText: { fontSize: 14, fontWeight: "700", color: "#111114" },
+  startCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#111114", alignItems: "center", justifyContent: "center" },
+  progressCard: {
+    flexDirection: "row", alignItems: "center", gap: 14,
+    backgroundColor: "#FFFFFF", borderRadius: 28, padding: 14, borderWidth: StyleSheet.hairlineWidth,
+  },
+  progressIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FF521B", alignItems: "center", justifyContent: "center" },
+  progressTitle: { fontSize: 16, fontWeight: "700", color: "#111114", letterSpacing: -0.3 },
+  progressSub: { fontSize: 12, color: "#6C6C70", fontWeight: "500" },
+  ringBadge: {
+    width: 48, height: 48, borderRadius: 24, borderWidth: 3.5, borderColor: "#FF521B",
+    alignItems: "center", justifyContent: "center",
+  },
+  ringBadgeT: { fontSize: 12, fontWeight: "800", color: "#111114" },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 18 },
+});

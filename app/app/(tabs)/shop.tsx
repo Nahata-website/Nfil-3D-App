@@ -1,0 +1,150 @@
+import { useEffect, useMemo, useState } from "react";
+import { View, Text, FlatList, Pressable, TextInput, StyleSheet, ActivityIndicator } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams } from "expo-router";
+import { supabase } from "../../lib/supabase";
+import { useColors } from "../../lib/theme";
+import Header, { HEADER_H } from "../../components/Header";
+import ProductCard, { Product } from "../../components/ProductCard";
+import { SHOP_CATS, ShopCat, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
+
+const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
+
+export default function Shop() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const params = useLocalSearchParams<{ cat?: string }>();
+  const [cat, setCat] = useState<ShopCat>(isShopCat(params.cat) ? params.cat : "filament");
+  const [mat, setMat] = useState("All");
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  // Home's Filaments / Printers / 3D Pens shortcuts open the matching category.
+  useEffect(() => { if (isShopCat(params.cat)) { setCat(params.cat); setMat("All"); } }, [params.cat]);
+
+  useEffect(() => {
+    (async () => {
+      const { data: p } = await supabase
+        .from("products")
+        .select("id,name,material,price,regular_price,image_url,category")
+        .order("name");
+      const { data: s } = await supabase.from("stock").select("product_id,quantity");
+      // Only filaments, 3D printers and 3D pens belong in the Shop.
+      setProducts(((p as any[]) ?? []).filter((x) => shopCategory(x) !== null));
+      setStock(Object.fromEntries((s ?? []).map((r: any) => [r.product_id, r.quantity])));
+      setLoading(false);
+    })();
+    const ch = supabase.channel("stock")
+      .on("postgres_changes", { event: "*", schema: "public", table: "stock" },
+        (payload: any) => setStock((prev) => ({ ...prev, [payload.new.product_id]: payload.new.quantity })))
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q) return products.filter((p) => (p.name + " " + (p.material ?? "")).toLowerCase().includes(q));
+    // N1, N2 and Mini-N lead 3D Printers; everything else keeps A–Z order.
+    const inCat = products
+      .filter((p) => shopCategory(p as any) === cat)
+      .sort((a, b) => pinRank(a as any) - pinRank(b as any));
+    return cat !== "filament" || mat === "All" ? inCat : inCat.filter((p) => p.material === mat);
+  }, [products, cat, mat, query]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Header />
+      {loading ? (
+        <ActivityIndicator style={{ flex: 1 }} color={c.label} />
+      ) : (
+        <FlatList
+          data={list}
+          numColumns={2}
+          keyExtractor={(p) => p.id}
+          columnWrapperStyle={{ gap: 14, paddingHorizontal: 20 }}
+          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, rowGap: 20 }}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={{ paddingHorizontal: 20, gap: 15, marginBottom: 6 }}>
+              <Text style={[styles.title, { color: c.label }]}>Shop</Text>
+              <View style={[styles.search, { backgroundColor: c.fill }]}>
+                <Ionicons name="search" size={18} color={c.label2} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search filaments, printers, pens…"
+                  placeholderTextColor={c.label2}
+                  style={[styles.input, { color: c.label }]}
+                />
+                {query.length > 0 && (
+                  <Pressable hitSlop={8} onPress={() => setQuery("")}>
+                    <Ionicons name="close-circle" size={18} color={c.label2} />
+                  </Pressable>
+                )}
+              </View>
+              {query.length === 0 && (
+                <View style={styles.cats}>
+                  {SHOP_CATS.map((sc) => {
+                    const on = cat === sc.key;
+                    return (
+                      <Pressable key={sc.key} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                        onPress={() => { setCat(sc.key); setMat("All"); }}
+                        style={[styles.cat, { backgroundColor: on ? c.chipOn : c.fill }]}>
+                        <Ionicons name={sc.icon as any} size={16} color={on ? c.chipOnFg : c.label} />
+                        <Text numberOfLines={1} style={{ color: on ? c.chipOnFg : c.label, fontWeight: "700", fontSize: 13 }}>{sc.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+              {query.length === 0 && cat === "filament" && (
+                <FlatList
+                  horizontal
+                  data={MATERIALS}
+                  keyExtractor={(m) => m}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                  renderItem={({ item }) => {
+                    const on = mat === item;
+                    return (
+                      <Pressable onPress={() => setMat(item)} style={[styles.chip, { backgroundColor: on ? c.chipOn : c.fill }]}>
+                        <Text style={{ color: on ? c.chipOnFg : c.label, fontWeight: "600", fontSize: 13 }}>{item}</Text>
+                      </Pressable>
+                    );
+                  }}
+                />
+              )}
+              <Text style={{ color: c.label2, fontSize: 13 }}>
+                {list.length} {list.length === 1 ? "product" : "products"}
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <View style={{ flex: 1 }}>
+              <ProductCard p={item} stock={stock[item.id]} />
+            </View>
+          )}
+          ListEmptyComponent={
+            <View style={{ alignItems: "center", paddingTop: 60, gap: 8 }}>
+              <Ionicons name="search" size={38} color={c.label2} />
+              <Text style={{ color: c.label, fontWeight: "600", fontSize: 17 }}>No matches</Text>
+              <Text style={{ color: c.label2 }}>Try another keyword.</Text>
+            </View>
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
+  search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: 13, paddingHorizontal: 12 },
+  input: { flex: 1, fontSize: 16, padding: 0 },
+  chip: { height: 32, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  cats: { flexDirection: "row", gap: 8 },
+  cat: { flex: 1, flexDirection: "row", gap: 6, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+});

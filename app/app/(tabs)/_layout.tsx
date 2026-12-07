@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from "react";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Tabs } from "expo-router";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useIsDark } from "../../lib/theme";
+
+const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> = {
+  index: { active: "home", inactive: "home-outline", label: "Home" },
+  shop: { active: "grid", inactive: "grid-outline", label: "Shop" },
+  models: { active: "cube", inactive: "cube-outline", label: "Models" },
+  learn: { active: "book", inactive: "book-outline", label: "Learn" },
+  profile: { active: "person", inactive: "person-outline", label: "Profile" },
+};
+
+function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
+  const dark = useIsDark();
+  const insets = useSafeAreaInsets();
+  const [barW, setBarW] = useState(0);
+  const count = state.routes.length;
+  const pad = 8;
+  const innerW = Math.max(0, barW - pad * 2);
+  const tabW = innerW > 0 ? innerW / count : 0;
+
+  const slideX = useRef(new Animated.Value(0)).current;
+  const scales = useRef(state.routes.map((_, i) => new Animated.Value(i === state.index ? 1 : 0))).current;
+
+  useEffect(() => {
+    if (tabW > 0) {
+      Animated.spring(slideX, {
+        toValue: state.index * tabW,
+        damping: 18,
+        stiffness: 185,
+        mass: 0.72,
+        useNativeDriver: true,
+      }).start();
+    }
+    scales.forEach((anim, i) => {
+      Animated.spring(anim, {
+        toValue: i === state.index ? 1 : 0,
+        damping: 16,
+        stiffness: 200,
+        useNativeDriver: true,
+      }).start();
+    });
+  }, [state.index, tabW, slideX, scales]);
+
+  const dockBg = dark ? "#1A1A20" : "#FFFFFF";
+  const dockBorder = dark ? "#2C2C34" : "#E5E5EA";
+  const activeCircleBg = "#F7D347";
+  const activeIconColor = "#141418";
+  const inactiveIconColor = dark ? "#A0A0AA" : "#6C6C70";
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[st.wrap, { bottom: Math.max(insets.bottom, 12) }]}
+    >
+      <View
+        style={[st.dock, { backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder }]}
+        onLayout={(e) => setBarW(e.nativeEvent.layout.width)}
+      >
+        {/* Sliding circular active pill */}
+        {tabW > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              st.sliderSlot,
+              { left: pad, width: tabW, transform: [{ translateX: slideX }] },
+            ]}
+          >
+            <View style={[st.circle, { backgroundColor: activeCircleBg }]} />
+          </Animated.View>
+        )}
+
+        {state.routes.map((route, i) => {
+          const focused = state.index === i;
+          const meta = TAB_ICONS[route.name] ?? { active: "ellipse", inactive: "ellipse-outline", label: route.name };
+          const scale = scales[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+
+          const onPress = () => {
+            const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={meta.label}
+              accessibilityState={{ selected: focused }}
+              onPress={onPress}
+              style={st.tab}
+            >
+              <Animated.View style={{ transform: [{ scale }] }}>
+                <Ionicons
+                  name={focused ? meta.active : meta.inactive}
+                  size={21}
+                  color={focused ? activeIconColor : inactiveIconColor}
+                />
+              </Animated.View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function TabsLayout() {
+  return (
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <FloatingPillDock {...props} />}>
+      <Tabs.Screen name="index" options={{ title: "Home" }} />
+      <Tabs.Screen name="shop" options={{ title: "Shop" }} />
+      <Tabs.Screen name="models" options={{ title: "Models" }} />
+      <Tabs.Screen name="learn" options={{ title: "Learn" }} />
+      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+    </Tabs>
+  );
+}
+
+const st = StyleSheet.create({
+  wrap: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    zIndex: 40,
+  },
+  dock: {
+    height: 62,
+    borderRadius: 34,
+    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    elevation: 10,
+    position: "relative",
+  },
+  sliderSlot: {
+    position: "absolute",
+    top: 7,
+    bottom: 7,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  circle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+  },
+  tab: {
+    flex: 1,
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2,
+  },
+});
