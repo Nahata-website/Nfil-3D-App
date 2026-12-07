@@ -48,9 +48,9 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
 
   const dockBg = dark ? "#1A1A20" : "#FFFFFF";
   const dockBorder = dark ? "#2C2C34" : "#E5E5EA";
-  const activeCircleBg = "#F7D347";
-  const activeIconColor = "#141418";
-  const inactiveIconColor = dark ? "#A0A0AA" : "#6C6C70";
+  const activeCircleBg = dark ? "#F7D347" : "#141418";
+  const activeIconColor = dark ? "#141418" : "#F7D347";
+  const inactiveIconColor = dark ? "#E5E5EA" : "#141418";
 
   return (
     <View
