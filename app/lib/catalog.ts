@@ -35,3 +35,13 @@ export function shopCategory(p: { name: string; category?: string | null }): Sho
 export function isShopCat(v: unknown): v is ShopCat {
   return v === "filament" || v === "printer" || v === "pen";
 }
+
+// NFIL3D's own printers lead the 3D Printers category, in this order.
+const PINNED_PRINTERS = [/^n1\b/i, /^n2\b/i, /^mini[- ]?n\b/i];
+
+/** Sort rank within a Shop category: pinned products first, then the rest A–Z. */
+export function pinRank(p: { name: string; category?: string | null }): number {
+  if (shopCategory(p) !== "printer") return PINNED_PRINTERS.length;
+  const i = PINNED_PRINTERS.findIndex((re) => re.test(p.name.trim()));
+  return i === -1 ? PINNED_PRINTERS.length : i;
+}

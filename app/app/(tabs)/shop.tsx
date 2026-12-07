@@ -7,7 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import Header, { HEADER_H } from "../../components/Header";
 import ProductCard, { Product } from "../../components/ProductCard";
-import { SHOP_CATS, ShopCat, isShopCat, shopCategory } from "../../lib/catalog";
+import { SHOP_CATS, ShopCat, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
 
 const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
 
@@ -47,7 +47,10 @@ export default function Shop() {
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q) return products.filter((p) => (p.name + " " + (p.material ?? "")).toLowerCase().includes(q));
-    const inCat = products.filter((p) => shopCategory(p as any) === cat);
+    // N1, N2 and Mini-N lead 3D Printers; everything else keeps A–Z order.
+    const inCat = products
+      .filter((p) => shopCategory(p as any) === cat)
+      .sort((a, b) => pinRank(a as any) - pinRank(b as any));
     return cat !== "filament" || mat === "All" ? inCat : inCat.filter((p) => p.material === mat);
   }, [products, cat, mat, query]);
 
