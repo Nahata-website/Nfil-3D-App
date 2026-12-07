@@ -1,40 +1,49 @@
+import { useEffect, useState } from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { productCategory, useCatalog } from "../../lib/catalog";
+import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import Header, { HEADER_H } from "../../components/Header";
 import HeroCarousel from "../../components/HeroCarousel";
-import ProductCard from "../../components/ProductCard";
+import ProductCard, { Product } from "../../components/ProductCard";
 
-const CATS: { label: string; icon: any; route: string }[] = [
-  { label: "Filaments", icon: "color-filter-outline", route: "/shop?cat=filament" },
-  { label: "Printers", icon: "print-outline", route: "/shop?cat=printer" },
-  { label: "3D Pens", icon: "brush-outline", route: "/shop?cat=pen" },
-  { label: "Cost calc", icon: "calculator-outline", route: "/filament-cost" },
+const CATS: { label: string; icon: any }[] = [
+  { label: "Filaments", icon: "color-filter-outline" },
+  { label: "Printers", icon: "print-outline" },
+  { label: "3D Pens", icon: "brush-outline" },
 ];
 
 export default function Home() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  // Shared catalog hook: live stock updates, plus a retry state if the network fails.
-  const { products, stock, loading, error, retry } = useCatalog();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const { data: p } = await supabase
+        .from("products")
+        .select("id,name,material,price,regular_price,image_url,category")
+        .order("name");
+      const { data: s } = await supabase.from("stock").select("product_id,quantity");
+      setProducts((p as any) ?? []);
+      setStock(Object.fromEntries((s ?? []).map((r: any) => [r.product_id, r.quantity])));
+      setLoading(false);
+    })();
+  }, []);
 
   const deals = products.filter((p) => p.regular_price && p.regular_price > p.price).slice(0, 6);
-  const filaments = products.filter((p) => productCategory(p) === "filament").slice(0, 6);
+  const filaments = products.slice(0, 6);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Header />
       {loading ? (
         <ActivityIndicator style={{ flex: 1 }} color={c.label} />
-      ) : error ? (
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 14, padding: 24 }}>
-          <Text style={{ color: c.label }}>Products couldn't load. Check your connection.</Text>
-          <Pressable accessibilityRole="button" onPress={retry}><Text style={{ color: c.label, fontWeight: "700" }}>Retry</Text></Pressable>
-        </View>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -44,7 +53,7 @@ export default function Home() {
 
           <View style={styles.cats}>
             {CATS.map((cat) => (
-              <Pressable key={cat.label} accessibilityRole="button" style={styles.cat} onPress={() => router.push(cat.route as any)}>
+              <Pressable key={cat.label} style={styles.cat} onPress={() => router.push("/shop")}>
                 <View style={[styles.catIcon, { backgroundColor: c.card }]}>
                   <Ionicons name={cat.icon} size={24} color="#E0A400" />
                 </View>
@@ -54,7 +63,7 @@ export default function Home() {
           </View>
 
           {deals.length > 0 && (
-            <Section title="Best deals" onMore={() => router.push("/shop?cat=all" as any)} c={c}>
+            <Section title="Best deals" onMore={() => router.push("/shop")} c={c}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
                 {deals.map((p) => (
                   <View key={p.id} style={{ width: 150 }}>
@@ -65,7 +74,7 @@ export default function Home() {
             </Section>
           )}
 
-          <Section title="Popular filaments" onMore={() => router.push("/shop?cat=filament" as any)} c={c}>
+          <Section title="Popular filaments" onMore={() => router.push("/shop")} c={c}>
             <View style={styles.grid}>
               {filaments.map((p) => (
                 <View key={p.id} style={{ width: "48%" }}>

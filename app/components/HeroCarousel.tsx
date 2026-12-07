@@ -18,7 +18,7 @@ export default function HeroCarousel() {
   const dark = useStore((s) => s.theme) === "dark";
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const W = Math.max(1, Math.min(620, width - 36)); // screen padding 18 each side
+  const W = width - 36; // screen padding 18 each side
   const ref = useRef<ScrollView>(null);
   const [idx, setIdx] = useState(0);
   const idxRef = useRef(0);
@@ -37,7 +37,7 @@ export default function HeroCarousel() {
   };
 
   return (
-    <View style={{ alignSelf: "center", width: W }}>
+    <View>
       <ScrollView
         ref={ref}
         horizontal
