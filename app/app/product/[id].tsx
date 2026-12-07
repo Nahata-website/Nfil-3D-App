@@ -105,7 +105,6 @@ export default function ProductDetail() {
   const off = onSale ? Math.round((1 - p.price / (p.regular_price as number)) * 100) : 0;
   const colorName = colorOf(p.name).label;
   const addNow = () => {
-    if (!requireAccount(router)) return false;
     addToCart({ id: p.id, name: p.name, image_url: p.image_url, price: p.price }, selected);
     return true;
   };

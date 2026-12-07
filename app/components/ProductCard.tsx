@@ -18,12 +18,14 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
   const router = useRouter();
   const saved = useStore((s) => s.savedP.includes(p.id));
   const qty = useStore((s) => s.cart.find((x) => x.id === p.id)?.qty ?? 0);
-  const canAdd = typeof stock === "number" && stock > qty;
+  // Unknown stock still allows adding; nfil3d.com confirms stock at checkout.
+  const canAdd = typeof stock !== "number" || stock > qty;
   const onSale = !!p.regular_price && p.regular_price > p.price;
   const off = onSale ? Math.round((1 - p.price / (p.regular_price as number)) * 100) : 0;
 
+  // + adds straight to the cart from the card, no sign-in and no page change.
   const add = () => {
-    if (requireAccount(router)) addToCart({ id: p.id, name: p.name, image_url: p.image_url, price: p.price });
+    if (canAdd) addToCart({ id: p.id, name: p.name, image_url: p.image_url, price: p.price });
   };
 
   return (
@@ -45,7 +47,7 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
           <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.heart : "#fff"} />
         </Pressable>
         {qty === 0 ? (
-          <Pressable style={[styles.add, !canAdd && { opacity: 0.5 }]} disabled={!canAdd} accessibilityLabel="Add to cart" hitSlop={6} onPress={(e) => { e.stopPropagation(); add(); }}>
+          <Pressable style={[styles.add, !canAdd && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={canAdd ? "Add to cart" : "Out of stock"} accessibilityState={{ disabled: !canAdd }} hitSlop={6} onPress={(e) => { e.stopPropagation(); add(); }}>
             <Ionicons name="add" size={20} color="#fff" />
           </Pressable>
         ) : (
@@ -54,7 +56,7 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
               <Ionicons name="remove" size={16} color="#fff" />
             </Pressable>
             <Text style={styles.stepQty}>{qty}</Text>
-            <Pressable hitSlop={6} accessibilityLabel="Increase quantity" onPress={(e) => { e.stopPropagation(); setQty(p.id, 1); }} disabled={!canAdd} style={[styles.stepBtn, !canAdd && { opacity: 0.5 }]}>
+            <Pressable hitSlop={6} accessibilityLabel="Increase quantity" onPress={(e) => { e.stopPropagation(); if (canAdd) setQty(p.id, 1); }} accessibilityState={{ disabled: !canAdd }} style={[styles.stepBtn, !canAdd && { opacity: 0.5 }]}>
               <Ionicons name="add" size={16} color="#fff" />
             </Pressable>
           </View>
