@@ -17,10 +17,8 @@ const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> =
 function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
   const dark = useIsDark();
   const insets = useSafeAreaInsets();
-  const [barW, setBarW] = useState(0);
+  const [innerW, setInnerW] = useState(0);
   const count = state.routes.length;
-  const pad = 8;
-  const innerW = Math.max(0, barW - pad * 2);
   const tabW = innerW > 0 ? innerW / count : 0;
 
   const slideX = useRef(new Animated.Value(0)).current;
@@ -59,52 +57,53 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
     >
       <View
         style={[st.dock, { backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder }]}
-        onLayout={(e) => setBarW(e.nativeEvent.layout.width)}
       >
-        {/* Sliding circular active pill */}
-        {tabW > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              st.sliderSlot,
-              { left: pad, width: tabW, transform: [{ translateX: slideX }] },
-            ]}
-          >
-            <View style={[st.circle, { backgroundColor: activeCircleBg }]} />
-          </Animated.View>
-        )}
-
-        {state.routes.map((route, i) => {
-          const focused = state.index === i;
-          const meta = TAB_ICONS[route.name] ?? { active: "ellipse", inactive: "ellipse-outline", label: route.name };
-          const scale = scales[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
-
-          const onPress = () => {
-            const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
-
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityLabel={meta.label}
-              accessibilityState={{ selected: focused }}
-              onPress={onPress}
-              style={st.tab}
+        <View style={st.innerRow} onLayout={(e) => setInnerW(e.nativeEvent.layout.width)}>
+          {/* Sliding circular active pill */}
+          {tabW > 0 && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                st.sliderSlot,
+                { width: tabW, transform: [{ translateX: slideX }] },
+              ]}
             >
-              <Animated.View style={{ transform: [{ scale }] }}>
-                <Ionicons
-                  name={focused ? meta.active : meta.inactive}
-                  size={21}
-                  color={focused ? activeIconColor : inactiveIconColor}
-                />
-              </Animated.View>
-            </Pressable>
-          );
-        })}
+              <View style={[st.circle, { backgroundColor: activeCircleBg }]} />
+            </Animated.View>
+          )}
+
+          {state.routes.map((route, i) => {
+            const focused = state.index === i;
+            const meta = TAB_ICONS[route.name] ?? { active: "ellipse", inactive: "ellipse-outline", label: route.name };
+            const scale = scales[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] });
+
+            const onPress = () => {
+              const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) {
+                navigation.navigate(route.name);
+              }
+            };
+
+            return (
+              <Pressable
+                key={route.key}
+                accessibilityRole="tab"
+                accessibilityLabel={meta.label}
+                accessibilityState={{ selected: focused }}
+                onPress={onPress}
+                style={st.tab}
+              >
+                <Animated.View style={[st.iconCenter, { transform: [{ scale }] }]}>
+                  <Ionicons
+                    name={focused ? meta.active : meta.inactive}
+                    size={21}
+                    color={focused ? activeIconColor : inactiveIconColor}
+                  />
+                </Animated.View>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -133,27 +132,31 @@ const st = StyleSheet.create({
     height: 62,
     borderRadius: 34,
     paddingHorizontal: 8,
-    flexDirection: "row",
-    alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.22,
     shadowRadius: 18,
     elevation: 10,
+  },
+  innerRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     position: "relative",
   },
   sliderSlot: {
     position: "absolute",
-    top: 7,
-    bottom: 7,
+    top: 0,
+    bottom: 0,
+    left: 0,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
   },
   circle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
   },
   tab: {
     flex: 1,
@@ -161,5 +164,11 @@ const st = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
+  },
+  iconCenter: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
