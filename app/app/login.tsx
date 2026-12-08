@@ -245,7 +245,7 @@ export default function Login() {
               const i = Math.round(e.nativeEvent.contentOffset.x / sheetW);
               setSlideIdx(Math.max(0, Math.min(AUTH_SLIDES.length - 1, i)));
             }}
-            style={{ borderRadius: 16, overflow: "hidden" }}
+            style={{ width: sheetW, borderRadius: 16, overflow: "hidden" }}
           >
             {AUTH_SLIDES.map((s) => (
               <View key={s.key} style={[st.slideCard, { width: sheetW }]}>
@@ -538,7 +538,8 @@ const st = StyleSheet.create({
   slideCard: {
     height: 112,
     borderRadius: 16,
-    padding: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     justifyContent: "flex-end",
     gap: 3,
     overflow: "hidden",
