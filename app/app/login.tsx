@@ -31,7 +31,7 @@ const AUTH_SLIDES = [
     tag: "NEW USERS BENEFITS",
     title: "Earn Quiz Coins & Rewards",
     sub: "Exclusive member deals & faster checkout",
-    image: LOGIN_SLIDES[0].image,
+    image: require("../assets/banners/login-printers-studio2.jpg"),
   },
   {
     key: "explore",
