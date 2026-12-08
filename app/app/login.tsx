@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -16,6 +16,31 @@ import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
+import { HERO, LOGIN_SLIDES } from "../components/banners";
+
+const AUTH_SLIDES = [
+  {
+    key: "updates",
+    tag: "NEW UPDATES",
+    title: "Print India Challenge & N2 Drops",
+    sub: "Weekly Top 10 winners & ₹1,10,100 prizes",
+    image: HERO.printers.dark,
+  },
+  {
+    key: "benefits",
+    tag: "NEW USERS BENEFITS",
+    title: "Earn Quiz Coins & Rewards",
+    sub: "Exclusive member deals & faster checkout",
+    image: LOGIN_SLIDES[0].image,
+  },
+  {
+    key: "explore",
+    tag: "EXPLORE NFIL3D",
+    title: "Filaments, 3D Pens & STL Files",
+    sub: "111+ materials & free community models",
+    image: LOGIN_SLIDES[2].image,
+  },
+];
 
 type Mode = "login" | "signup" | "welcome" | "phone";
 
@@ -55,8 +80,22 @@ const PhoneSvg = () => (
 export default function Login() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { height } = useWindowDimensions();
-  const heroH = Math.min(240, Math.max(185, Math.round(height * 0.28)));
+  const { width, height } = useWindowDimensions();
+  const sheetW = Math.min(width - 40, 468);
+  const heroH = Math.min(256, Math.max(210, Math.round(height * 0.30)));
+  const [slideIdx, setSlideIdx] = useState(0);
+  const slideRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setSlideIdx((prev) => {
+        const next = (prev + 1) % AUTH_SLIDES.length;
+        slideRef.current?.scrollTo({ x: next * sheetW, animated: true });
+        return next;
+      });
+    }, 2000);
+    return () => clearInterval(t);
+  }, [sheetW]);
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -188,11 +227,50 @@ export default function Login() {
           <Ionicons name="close" size={18} color={DARK} />
         </Pressable>
 
-        <View style={st.logoWrap}>
+        <View style={st.logoRow}>
           <View style={st.logoRing}>
             <Image source={require("../assets/icon.png")} style={st.logoImg} contentFit="cover" />
           </View>
           <Text style={st.brand}>NFIL3D</Text>
+        </View>
+
+        {/* 2s Auto-Sliding Showcase Banner */}
+        <View style={{ width: sheetW, alignSelf: "center", zIndex: 3 }}>
+          <ScrollView
+            ref={slideRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const i = Math.round(e.nativeEvent.contentOffset.x / sheetW);
+              setSlideIdx(Math.max(0, Math.min(AUTH_SLIDES.length - 1, i)));
+            }}
+            style={{ borderRadius: 16, overflow: "hidden" }}
+          >
+            {AUTH_SLIDES.map((s) => (
+              <View key={s.key} style={[st.slideCard, { width: sheetW }]}>
+                <Image source={s.image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+                <View style={st.slideOverlay} />
+                <View style={st.slidePill}>
+                  <Text style={st.slidePillT}>{s.tag}</Text>
+                </View>
+                <Text style={st.slideTitle} numberOfLines={1}>{s.title}</Text>
+                <Text style={st.slideSub} numberOfLines={1}>{s.sub}</Text>
+              </View>
+            ))}
+          </ScrollView>
+          <View style={st.slideDots}>
+            {AUTH_SLIDES.map((s, i) => (
+              <Pressable
+                key={s.key}
+                onPress={() => {
+                  setSlideIdx(i);
+                  slideRef.current?.scrollTo({ x: i * sheetW, animated: true });
+                }}
+                style={[st.slideDot, { width: slideIdx === i ? 16 : 6, backgroundColor: slideIdx === i ? DARK : "rgba(20,20,22,0.28)" }]}
+              />
+            ))}
+          </View>
         </View>
 
         {/* Layered amber/white wave */}
@@ -202,7 +280,7 @@ export default function Login() {
 
       <ScrollView
         style={st.body}
-        contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), gap: 10 }}
+        contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), gap: 10, maxWidth: 520, width: "100%", alignSelf: "center" }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -449,6 +527,40 @@ const st = StyleSheet.create({
     borderTopLeftRadius: 180,
     borderTopRightRadius: 240,
   },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginBottom: 8,
+    zIndex: 3,
+  },
+  slideCard: {
+    height: 112,
+    borderRadius: 16,
+    padding: 12,
+    justifyContent: "flex-end",
+    gap: 3,
+    overflow: "hidden",
+    backgroundColor: "#141418",
+  },
+  slideOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(12, 12, 16, 0.58)",
+  },
+  slidePill: {
+    alignSelf: "flex-start",
+    backgroundColor: YELLOW,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    marginBottom: 2,
+  },
+  slidePillT: { color: DARK, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.4 },
+  slideTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", letterSpacing: -0.2 },
+  slideSub: { color: "rgba(255,255,255,0.88)", fontSize: 11.5, fontWeight: "500" },
+  slideDots: { flexDirection: "row", justifyContent: "center", gap: 5, marginTop: 6 },
+  slideDot: { height: 5, borderRadius: 3 },
   body: { flex: 1, backgroundColor: "#FFFFFF" },
   heading: {
     fontSize: 21,
