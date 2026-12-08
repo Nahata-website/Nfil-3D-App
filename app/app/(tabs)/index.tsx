@@ -10,6 +10,7 @@ import Header, { HEADER_H } from "../../components/Header";
 import HeroCarousel from "../../components/HeroCarousel";
 import ProductCard, { Product } from "../../components/ProductCard";
 import Reveal from "../../components/Reveal";
+import GlowGoButton from "../../components/GlowGoButton";
 
 const CATS: { label: string; icon: any; cat: string }[] = [
   { label: "Filaments", icon: "color-filter-outline", cat: "filament" },
@@ -171,7 +172,7 @@ export default function Home() {
           <Pressable
             style={({ pressed }) => [
               styles.progressCard,
-              { borderColor: c.sep },
+              { backgroundColor: c.card, borderColor: c.sep },
               pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 },
             ]}
             onPress={() => router.push("/quiz" as any)}
@@ -185,12 +186,10 @@ export default function Home() {
               </Svg>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.progressTitle}>Filament Basics Quiz</Text>
-              <Text style={styles.progressSub}>5 questions · Earn rewards</Text>
+              <Text style={[styles.progressTitle, { color: c.label }]}>Filament Basics Quiz</Text>
+              <Text style={[styles.progressSub, { color: c.label2 }]}>5 questions · Earn rewards</Text>
             </View>
-            <View style={styles.ringBadge}>
-              <Text style={styles.ringBadgeT}>Go</Text>
-            </View>
+            <GlowGoButton label="Go" />
           </Pressable>
           </Reveal>
 
