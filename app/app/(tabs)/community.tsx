@@ -191,7 +191,7 @@ const LIVE_UPDATES = [
     badge: "ENGAGEMENT",
     color: "#D6409F",
     title: "₹5,100 + 5×₹1,000 story rewards active",
-    detail: "Follow @nfil3d, comment, tag 5 friends, and repost to your story with @nfil3d & @anthropicai.",
+    detail: "Follow @nfil3d, comment, tag 5 friends, and repost to your story with @nfil3d & #NFil3DPIC2026.",
   },
   {
     id: "u3",
@@ -371,7 +371,7 @@ export default function CommunityTab() {
     try {
       await Share.share({
         message:
-          "Join N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026) · ₹1,10,100 prizes! Tag @nfil3d & @anthropicai.",
+          "Join N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026) · ₹1,10,100 prizes! Tag @nfil3d.",
       });
       if (!reg.tasks.shareStory) toggleTask("shareStory");
     } catch {}
@@ -549,7 +549,7 @@ export default function CommunityTab() {
                 </View>
                 <Text style={st.heroTitle}>Tag 5 Friends &amp; Repost</Text>
                 <Text style={st.heroBannerSub}>
-                  Follow @nfil3d, comment, tag 5 friends, repost to Story &amp; tag @anthropicai for ₹5,100 + 5×₹1,000!
+                  Follow @nfil3d, comment, tag 5 friends, and repost to Story for ₹5,100 + 5×₹1,000!
                 </Text>
                 <View style={st.heroActions}>
                   <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
@@ -773,20 +773,20 @@ export default function CommunityTab() {
                 onChangeText={(name) => saveReg({ ...reg, name })}
                 style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
               />
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: "row", gap: 8, width: "100%" }}>
                 <TextInput
                   placeholder="Instagram @handle *"
                   placeholderTextColor={c.label3}
                   value={reg.instagram}
                   onChangeText={(instagram) => saveReg({ ...reg, instagram })}
-                  style={[st.input, { flex: 1, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                  style={[st.input, { flex: 1, minWidth: 0, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
                 />
                 <TextInput
                   placeholder="City"
                   placeholderTextColor={c.label3}
                   value={reg.city}
                   onChangeText={(city) => saveReg({ ...reg, city })}
-                  style={[st.input, { flex: 1, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                  style={[st.input, { flex: 1, minWidth: 0, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
                 />
               </View>
               <TextInput
@@ -826,7 +826,7 @@ export default function CommunityTab() {
                   { key: "likeComment" as const, label: "Like & comment on challenge post" },
                   { key: "tag5Friends" as const, label: "Tag 5 friends in comments" },
                   { key: "shareStory" as const, label: "Repost to Instagram Story" },
-                  { key: "tagBrands" as const, label: "Tag @nfil3d, #NFil3DPIC2026 & @anthropicai" },
+                  { key: "tagBrands" as const, label: "Post with N-Fil3D spool, tag @nfil3d & #NFil3DPIC2026" },
                 ].map((task) => {
                   const done = reg.tasks[task.key];
                   return (
@@ -1124,18 +1124,20 @@ const st = StyleSheet.create({
   heroBannerSub: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, lineHeight: 18 },
   dotRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 8 },
   dot: { height: 6, borderRadius: 3 },
-  subTabRow: { gap: 8, paddingBottom: 14 },
+  subTabRow: { gap: 8, paddingBottom: 14, paddingRight: 8 },
   subTabPill: {
-    paddingHorizontal: 15,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
+    flexShrink: 0,
   },
   card: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 14,
     gap: 10,
+    overflow: "hidden",
   },
   secTitle: { fontSize: 14.5, fontWeight: "800" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
