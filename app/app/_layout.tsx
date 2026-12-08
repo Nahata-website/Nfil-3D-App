@@ -76,8 +76,8 @@ export default function RootLayout() {
     style.id = "nfil-theme-transition";
     style.textContent =
       "* { transition: background-color 260ms ease, color 220ms ease, border-color 260ms ease; } " +
-      "[role='button'], [role='tab'], [role='link'] { cursor: pointer; } " +
-      "[role='button']:active { opacity: 0.85; } " +
+      "[role='button'], [role='tab'], [role='link'] { cursor: pointer; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease; } " +
+      "[role='button']:active, [role='tab']:active { transform: scale(0.96); opacity: 0.9; } " +
       "[dir]:not([style*='ionicons']), input, textarea { font-family: 'PlusJakartaSans_500Medium', 'PlusJakartaSans_400Regular', sans-serif; }";
     document.head.appendChild(style);
   }, []);

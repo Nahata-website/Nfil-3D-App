@@ -1,6 +1,8 @@
 // Next-step Payment UI after Checkout: UPI, Card, or Cash on Delivery confirmation.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
+  Animated,
+  PanResponder,
   View,
   Text,
   Pressable,
@@ -107,9 +109,43 @@ export default function PaymentScreen() {
   const [cvv, setCvv] = useState("");
   const [cardName, setCardName] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [confirmedGreen, setConfirmedGreen] = useState(false);
+  const [trackW, setTrackW] = useState(320);
+
+  const slideX = useRef(new Animated.Value(0)).current;
+  const greenAnim = useRef(new Animated.Value(0)).current;
+  const maxSlide = Math.max(100, trackW - 60);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => !processing,
+      onMoveShouldSetPanResponder: (_, g) => !processing && Math.abs(g.dx) > 4,
+      onPanResponderMove: (_, g) => {
+        const clamped = Math.max(0, Math.min(maxSlide, g.dx));
+        slideX.setValue(clamped);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > maxSlide * 0.68) {
+          Animated.spring(slideX, { toValue: maxSlide, damping: 16, stiffness: 180, useNativeDriver: true }).start(() => {
+            void handleConfirmPayment();
+          });
+        } else {
+          Animated.spring(slideX, { toValue: 0, damping: 14, stiffness: 180, useNativeDriver: true }).start();
+        }
+      },
+    })
+  ).current;
+
+  function triggerSwipeTap() {
+    if (processing) return;
+    Animated.spring(slideX, { toValue: maxSlide, damping: 16, stiffness: 170, useNativeDriver: true }).start(() => {
+      void handleConfirmPayment();
+    });
+  }
 
   async function handleConfirmPayment() {
     if (mode === "card" && (cardNum.replace(/\s+/g, "").length < 12 || !expiry.trim() || cvv.length < 3)) {
+      Animated.spring(slideX, { toValue: 0, damping: 14, stiffness: 180, useNativeDriver: true }).start();
       Alert.alert("Card Details", "Please enter valid card number, expiry (MM/YY), and CVV.");
       return;
     }
@@ -124,7 +160,10 @@ export default function PaymentScreen() {
           // Fall through to in-app payment confirmation when PayU edge function is not configured
         }
       }
-      await new Promise((r) => setTimeout(r, 900));
+      setConfirmedGreen(true);
+      greenAnim.setValue(0);
+      Animated.spring(greenAnim, { toValue: 1, damping: 16, stiffness: 140, useNativeDriver: true }).start();
+      await new Promise((r) => setTimeout(r, 1100));
       clearCart();
       router.replace({
         pathname: "/success",
@@ -305,25 +344,47 @@ export default function PaymentScreen() {
         )}
       </ScrollView>
 
-      {/* Bottom Sticky Pay CTA */}
+      {/* Bottom Sticky Swipe-to-Confirm Slider (with tap fallback) */}
       <View style={[st.bar, { borderColor: c.sep, backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, 16) }]}>
         <Pressable
-          style={[st.payBtn, { backgroundColor: "#F7D347" }]}
-          onPress={handleConfirmPayment}
-          disabled={processing}
+          onPress={triggerSwipeTap}
+          onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
+          style={[st.swipeTrack, { backgroundColor: c.fill, borderColor: c.sep }]}
         >
-          {processing ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <ActivityIndicator color="#141418" />
-              <Text style={st.payBtnT}>Processing Payment…</Text>
-            </View>
-          ) : (
-            <Text style={st.payBtnT}>
-              {mode === "cod" ? `Confirm COD Order · ${inr(total)}` : `Pay ${inr(total)} Now`}
-            </Text>
-          )}
+          <Text style={[st.swipeLabel, { color: c.label2 }]}>
+            {processing ? "Confirming payment…" : `Swipe right to pay · ${inr(total)}`}
+          </Text>
+          <Animated.View
+            {...panResponder.panHandlers}
+            style={[st.swipeThumb, { transform: [{ translateX: slideX }] }]}
+          >
+            {processing ? (
+              <ActivityIndicator size="small" color="#141418" />
+            ) : (
+              <Ionicons name="arrow-forward" size={20} color="#141418" />
+            )}
+          </Animated.View>
         </Pressable>
       </View>
+
+      {/* Full-Screen Emerald Green Confirmation Overlay */}
+      {confirmedGreen && (
+        <Animated.View
+          style={[
+            st.greenOverlay,
+            {
+              opacity: greenAnim,
+              transform: [{ scale: greenAnim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
+            },
+          ]}
+        >
+          <View style={st.greenCheck}>
+            <Ionicons name="checkmark" size={44} color="#16A34A" />
+          </View>
+          <Text style={st.greenAmount}>{inr(total)}</Text>
+          <Text style={st.greenSub}>Payment Confirmed · NFIL3D</Text>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -397,4 +458,46 @@ const st = StyleSheet.create({
     justifyContent: "center",
   },
   payBtnT: { color: "#141418", fontSize: 15, fontWeight: "800" },
+  swipeTrack: {
+    height: 58,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 5,
+    overflow: "hidden",
+  },
+  swipeLabel: { fontSize: 13.5, fontWeight: "700", letterSpacing: 0.1 },
+  swipeThumb: {
+    position: "absolute",
+    left: 5,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#F7D347",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  greenOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#16A34A",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    zIndex: 100,
+  },
+  greenCheck: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  greenAmount: { color: "#FFFFFF", fontSize: 34, fontWeight: "800", letterSpacing: -0.5 },
+  greenSub: { color: "rgba(255,255,255,0.92)", fontSize: 15, fontWeight: "700" },
 });

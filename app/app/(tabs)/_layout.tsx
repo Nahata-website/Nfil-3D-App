@@ -27,18 +27,19 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
 
   useEffect(() => {
     if (tabW > 0) {
-      Animated.timing(slideX, {
+      Animated.spring(slideX, {
         toValue: state.index * tabW,
-        duration: 240,
-        easing: Easing.out(Easing.cubic),
+        damping: 18,
+        stiffness: 180,
+        mass: 0.85,
         useNativeDriver: true,
       }).start();
     }
     scales.forEach((anim, i) => {
-      Animated.timing(anim, {
+      Animated.spring(anim, {
         toValue: i === state.index ? 1 : 0,
-        duration: 200,
-        easing: Easing.out(Easing.cubic),
+        damping: 16,
+        stiffness: 200,
         useNativeDriver: true,
       }).start();
     });

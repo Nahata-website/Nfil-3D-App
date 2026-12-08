@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleProp, ViewStyle } from "react-native";
 
+// Buttery spring-physics reveal matching iOS/Framer prototype motion.
 export default function Reveal({
   children,
   delay = 0,
-  distance = 22,
+  distance = 20,
   style,
 }: {
   children: React.ReactNode;
@@ -12,21 +13,32 @@ export default function Reveal({
   distance?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const spring = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: 420,
-      delay,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [delay, progress]);
+    Animated.sequence([
+      Animated.delay(delay),
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 340,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(spring, {
+          toValue: 1,
+          damping: 18,
+          stiffness: 150,
+          mass: 0.9,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, [delay, spring, opacity]);
 
-  const opacity = progress;
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] });
-  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] });
+  const translateY = spring.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] });
+  const scale = spring.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] });
 
   return (
     <Animated.View style={[style, { opacity, transform: [{ translateY }, { scale }] }]}>
