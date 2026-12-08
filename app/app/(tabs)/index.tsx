@@ -24,6 +24,7 @@ export default function Home() {
   const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
   const px = containerW < 380 ? 16 : 20;
   const cardW = Math.min(164, Math.max(136, Math.round((containerW - px * 2 - 12) * 0.44)));
+  const [selectedCat, setSelectedCat] = useState<"filament" | "printer">("filament");
   const [products, setProducts] = useState<Product[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -94,11 +95,18 @@ export default function Home() {
 
               <View style={{ gap: 10 }}>
                 <Pressable
-                  style={({ pressed }) => [styles.dashedPill, pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 }]}
-                  onPress={() => router.push({ pathname: "/shop", params: { cat: "filament" } })}
+                  style={({ pressed }) => [
+                    styles.dashedPill,
+                    selectedCat === "filament" && styles.dashedPillOn,
+                    pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 },
+                  ]}
+                  onPress={() => {
+                    setSelectedCat("filament");
+                    router.push({ pathname: "/shop", params: { cat: "filament" } });
+                  }}
                 >
-                  <View style={styles.checkDot}>
-                    <Ionicons name="checkmark" size={13} color="#FF521B" />
+                  <View style={selectedCat === "filament" ? styles.checkDot : styles.ringDot}>
+                    {selectedCat === "filament" && <Ionicons name="checkmark" size={13} color="#FF521B" />}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.dashedTitle}>Filaments</Text>
@@ -107,10 +115,19 @@ export default function Home() {
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [styles.dashedPill, pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 }]}
-                  onPress={() => router.push({ pathname: "/shop", params: { cat: "printer" } })}
+                  style={({ pressed }) => [
+                    styles.dashedPill,
+                    selectedCat === "printer" && styles.dashedPillOn,
+                    pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 },
+                  ]}
+                  onPress={() => {
+                    setSelectedCat("printer");
+                    router.push({ pathname: "/shop", params: { cat: "printer" } });
+                  }}
                 >
-                  <View style={styles.ringDot} />
+                  <View style={selectedCat === "printer" ? styles.checkDot : styles.ringDot}>
+                    {selectedCat === "printer" && <Ionicons name="checkmark" size={13} color="#FF521B" />}
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.dashedTitle}>3D Printers</Text>
                     <Text style={styles.dashedSub}>N1 · N2 · Mini-N</Text>
@@ -119,27 +136,32 @@ export default function Home() {
               </View>
             </View>
 
-            {/* Right Periwinkle-Lavender Action Card with white pill + black circle button */}
-            <Pressable
-              style={({ pressed }) => [
-                styles.bentoTall,
-                { backgroundColor: "#A6B9FF" },
-                pressed && { transform: [{ scale: 0.97 }], opacity: 0.94 },
-              ]}
-              onPress={() => router.push({ pathname: "/shop", params: { cat: "pen" } })}
-            >
+            {/* Right Periwinkle-Lavender Action Card with interactive Start pill */}
+            <View style={[styles.bentoTall, { backgroundColor: "#A6B9FF" }]}>
               <View style={{ gap: 6 }}>
                 <Text style={styles.periEyebrow}>NFIL3D · Starter Kits</Text>
                 <Text style={styles.periTitle}>{"Explore 3D\nPens & Free\nSTL Models"}</Text>
               </View>
 
-              <View style={styles.startPill}>
-                <Text style={styles.startText}>Start</Text>
-                <View style={styles.startCircle}>
-                  <Ionicons name="play" size={14} color="#FFFFFF" />
-                </View>
-              </View>
-            </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Start exploring 3D Pens"
+                onPress={() => router.push({ pathname: "/shop", params: { cat: "pen" } })}
+                style={({ pressed }) => [
+                  styles.startPill,
+                  pressed && { transform: [{ scale: 0.96 }], backgroundColor: "#F7D347" },
+                ]}
+              >
+                {({ pressed }) => (
+                  <>
+                    <Text style={styles.startText}>Start</Text>
+                    <View style={[styles.startCircle, pressed && { transform: [{ translateX: 3 }] }]}>
+                      <Ionicons name="play" size={14} color="#FFFFFF" />
+                    </View>
+                  </>
+                )}
+              </Pressable>
+            </View>
           </View>
           </Reveal>
 
@@ -247,6 +269,11 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 9,
     borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.5)",
     backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 9,
+  },
+  dashedPillOn: {
+    borderStyle: "solid",
+    borderColor: "#FFFFFF",
+    backgroundColor: "rgba(255,255,255,0.24)",
   },
   checkDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   ringDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)" },
