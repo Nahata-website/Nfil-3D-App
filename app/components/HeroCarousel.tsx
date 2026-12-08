@@ -22,7 +22,8 @@ export default function HeroCarousel() {
   const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
   const px = containerW < 380 ? 16 : 20;
   const W = Math.max(1, containerW - px * 2);
-  const H = Math.min(W, Math.max(230, Math.round(height * 0.42)));
+  // All 4 hero banners are 1:1 square (2048x2048 / 1254x1254 / 1538x1509), so match 1:1 to avoid sidebars or cropping.
+  const H = W;
   const ref = useRef<ScrollView>(null);
   const [idx, setIdx] = useState(0);
   const idxRef = useRef(0);
