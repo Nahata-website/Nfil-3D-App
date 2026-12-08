@@ -7,11 +7,11 @@ import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
 import { HERO, HeroKey } from "./banners";
 
-const SLIDES: { key: HeroKey; route: string }[] = [
-  { key: "ideas", route: "/shop?cat=filament" },
-  { key: "design", route: "/shop?cat=printer" },
-  { key: "imagination", route: "/shop?cat=pen" },
-  { key: "printers", route: "/shop?cat=printer" },
+const SLIDES: { key: HeroKey; route: string; bgDark: string; bgLight: string }[] = [
+  { key: "ideas", route: "/shop?cat=filament", bgDark: "#0C1524", bgLight: "#F5F6F8" },
+  { key: "design", route: "/shop?cat=printer", bgDark: "#101826", bgLight: "#F5F6F8" },
+  { key: "imagination", route: "/shop?cat=pen", bgDark: "#121722", bgLight: "#F5F6F8" },
+  { key: "printers", route: "/shop?cat=printer", bgDark: "#1E1F23", bgLight: "#1E1F23" },
 ];
 
 export default function HeroCarousel() {
@@ -53,11 +53,15 @@ export default function HeroCarousel() {
         style={[styles.track, { width: W }]}
       >
         {SLIDES.map((s) => (
-          <Pressable key={s.key} onPress={() => router.push(s.route as any)} style={{ width: W }}>
+          <Pressable
+            key={s.key}
+            onPress={() => router.push(s.route as any)}
+            style={{ width: W, height: H, borderRadius: 24, overflow: "hidden", backgroundColor: dark ? s.bgDark : s.bgLight }}
+          >
             <Image
               source={dark ? HERO[s.key].dark : HERO[s.key].light}
-              style={{ width: W, height: H, borderRadius: 24 }}
-              contentFit="cover"
+              style={{ width: W, height: H }}
+              contentFit="contain"
               transition={150}
             />
           </Pressable>
