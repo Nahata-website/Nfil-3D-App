@@ -1,30 +1,49 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Stop } from "react-native-svg";
 import { useIsDark } from "../lib/theme";
+
+const WEB_CSS_ID = "nfil3d-glow-go-spin";
 
 export default function GlowGoButton({ label = "Go" }: { label?: string }) {
   const dark = useIsDark();
   const spin = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      if (!document.getElementById(WEB_CSS_ID)) {
+        const style = document.createElement("style");
+        style.id = WEB_CSS_ID;
+        style.textContent =
+          "@keyframes nfilGlowSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }";
+        document.head.appendChild(style);
+      }
+      return;
+    }
+
+    spin.setValue(0);
     const loop = Animated.loop(
       Animated.timing(spin, {
         toValue: 1,
-        duration: 2800,
+        duration: 2600,
         easing: Easing.linear,
         useNativeDriver: true,
       })
     );
     loop.start();
     return () => loop.stop();
-  }, [spin]);
+  }, [spin, dark]);
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
 
+  const webSpinStyle =
+    Platform.OS === "web"
+      ? ({ animationName: "nfilGlowSpin", animationDuration: "2.6s", animationTimingFunction: "linear", animationIterationCount: "infinite" } as any)
+      : { transform: [{ rotate }] };
+
   return (
     <View style={st.wrap}>
-      <Animated.View style={[st.ringWrap, { transform: [{ rotate }] }]}>
+      <Animated.View style={[st.ringWrap, webSpinStyle]}>
         <Svg width={52} height={52} viewBox="0 0 52 52">
           <Defs>
             <LinearGradient id="iridescentRing" x1="0%" y1="0%" x2="100%" y2="100%">
