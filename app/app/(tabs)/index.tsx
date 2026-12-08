@@ -312,6 +312,30 @@ export default function Home() {
             <GlowGoButton label="Go" />
           </Pressable>
           </Reveal>
+
+          {/* Complementary Challenge Pill Card below Filament Quiz */}
+          <Reveal delay={175}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.progressCard,
+              { backgroundColor: c.card, borderColor: c.sep },
+              pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 },
+            ]}
+            onPress={() => router.push("/(tabs)/community" as any)}
+          >
+            <View style={[styles.progressIcon, { backgroundColor: "#FF521B" }]}>
+              <Ionicons name="trophy" size={22} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.progressTitle, { color: c.label }]}>Print India Challenge</Text>
+              <Text style={[styles.progressSub, { color: c.label2 }]}>₹1,10,100 prizes · #NFil3DPIC2026</Text>
+            </View>
+            <View style={styles.joinPill}>
+              <Text style={styles.joinPillT}>Join</Text>
+              <Ionicons name="arrow-forward" size={13} color="#141418" />
+            </View>
+          </Pressable>
+          </Reveal>
             </View>
           </View>
 
@@ -520,6 +544,11 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   ringBadgeT: { fontSize: 12, fontWeight: "800", color: "#111114" },
+  joinPill: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    backgroundColor: "#F7D347", borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8,
+  },
+  joinPillT: { fontSize: 12.5, fontWeight: "800", color: "#141418" },
   liveBadge: {
     flexDirection: "row", alignItems: "center", gap: 6,
     backgroundColor: "rgba(255,82,27,0.14)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4,
