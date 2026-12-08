@@ -34,7 +34,7 @@ export default function HeroCarousel() {
       idxRef.current = next;
       setIdx(next);
       ref.current?.scrollTo({ x: next * W, animated: true });
-    }, 3000);
+    }, 4000);
     return () => clearInterval(t);
   }, [W]);
 

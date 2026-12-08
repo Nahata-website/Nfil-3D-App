@@ -138,7 +138,7 @@ export default function Home() {
         liveScrollRef.current?.scrollTo({ x: next * 254, animated: true });
         return next;
       });
-    }, 3200);
+    }, 4000);
     return () => clearInterval(t);
   }, []);
 

@@ -252,7 +252,7 @@ export default function CommunityTab() {
         bannerScrollRef.current?.scrollTo({ x: next * bannerW, animated: true });
         return next;
       });
-    }, 4200);
+    }, 4000);
     return () => clearInterval(t);
   }, [bannerW]);
 
