@@ -81,8 +81,8 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  const sheetW = Math.min(width - 40, 468);
-  const heroH = Math.min(256, Math.max(210, Math.round(height * 0.30)));
+  const slideW = Math.max(1, width);
+  const heroH = Math.min(270, Math.max(220, Math.round(height * 0.31)));
   const [slideIdx, setSlideIdx] = useState(0);
   const slideRef = useRef<ScrollView>(null);
 
@@ -90,12 +90,12 @@ export default function Login() {
     const t = setInterval(() => {
       setSlideIdx((prev) => {
         const next = (prev + 1) % AUTH_SLIDES.length;
-        slideRef.current?.scrollTo({ x: next * sheetW, animated: true });
+        slideRef.current?.scrollTo({ x: next * slideW, animated: true });
         return next;
       });
     }, 2000);
     return () => clearInterval(t);
-  }, [sheetW]);
+  }, [slideW]);
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -215,71 +215,63 @@ export default function Login() {
 
   return (
     <View style={st.root}>
-      {/* Yellow + White layered wave header */}
-      <View style={[st.hero, { height: heroH, paddingTop: insets.top + 8 }]}>
-        <Pressable
-          onPress={browseGuest}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Skip and browse as guest"
-          style={[st.skip, { top: insets.top + 10 }]}
+      {/* Full-bleed edge-to-edge 2s auto-sliding background showcase */}
+      <View style={[st.hero, { height: heroH }]}>
+        <ScrollView
+          ref={slideRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => {
+            const i = Math.round(e.nativeEvent.contentOffset.x / slideW);
+            setSlideIdx(Math.max(0, Math.min(AUTH_SLIDES.length - 1, i)));
+          }}
+          style={{ width: slideW, height: heroH }}
         >
-          <Ionicons name="close" size={18} color={DARK} />
-        </Pressable>
-
-        <View style={st.logoRow}>
-          <View style={st.logoRing}>
-            <Image source={require("../assets/icon.png")} style={st.logoImg} contentFit="cover" />
-          </View>
-          <Text style={st.brand}>NFIL3D</Text>
-        </View>
-
-        {/* 2s Auto-Sliding Showcase Banner */}
-        <View style={{ width: sheetW, alignSelf: "center", zIndex: 3 }}>
-          <ScrollView
-            ref={slideRef}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(e) => {
-              const i = Math.round(e.nativeEvent.contentOffset.x / sheetW);
-              setSlideIdx(Math.max(0, Math.min(AUTH_SLIDES.length - 1, i)));
-            }}
-            style={{ width: sheetW, borderRadius: 16, overflow: "hidden" }}
-          >
-            {AUTH_SLIDES.map((s) => (
-              <View key={s.key} style={[st.slideCard, { width: sheetW }]}>
-                <Image source={s.image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
-                <View style={st.slideOverlay} />
+          {AUTH_SLIDES.map((s) => (
+            <View key={s.key} style={[st.slideCard, { width: slideW, height: heroH, paddingTop: insets.top + 14 }]}>
+              <Image source={s.image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+              <View style={st.slideOverlay} />
+              <View style={st.slideInner}>
                 <View style={st.slidePill}>
                   <Text style={st.slidePillT}>{s.tag}</Text>
                 </View>
                 <Text style={st.slideTitle} numberOfLines={1}>{s.title}</Text>
                 <Text style={st.slideSub} numberOfLines={1}>{s.sub}</Text>
               </View>
-            ))}
-          </ScrollView>
-          <View style={st.slideDots}>
-            {AUTH_SLIDES.map((s, i) => (
-              <Pressable
-                key={s.key}
-                onPress={() => {
-                  setSlideIdx(i);
-                  slideRef.current?.scrollTo({ x: i * sheetW, animated: true });
-                }}
-                style={[st.slideDot, { width: slideIdx === i ? 16 : 6, backgroundColor: slideIdx === i ? DARK : "rgba(20,20,22,0.28)" }]}
-              />
-            ))}
-          </View>
-        </View>
+            </View>
+          ))}
+        </ScrollView>
 
-        {/* Layered amber/white wave */}
-        <View style={st.waveAmber} />
-        <View style={st.waveWhite} />
+        <Pressable
+          onPress={browseGuest}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Skip and browse as guest"
+          style={[st.skip, { top: insets.top + 12 }]}
+        >
+          <Ionicons name="close" size={18} color={DARK} />
+        </Pressable>
+
+        <View style={st.slideDots}>
+          {AUTH_SLIDES.map((s, i) => (
+            <Pressable
+              key={s.key}
+              onPress={() => {
+                setSlideIdx(i);
+                slideRef.current?.scrollTo({ x: i * slideW, animated: true });
+              }}
+              style={[
+                st.slideDot,
+                { width: slideIdx === i ? 18 : 6, backgroundColor: slideIdx === i ? YELLOW : "rgba(255,255,255,0.45)" },
+              ]}
+            />
+          ))}
+        </View>
       </View>
 
       <ScrollView
-        style={st.body}
+        style={st.bodySheet}
         contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), gap: 10, maxWidth: 520, width: "100%", alignSelf: "center" }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -468,6 +460,10 @@ export default function Login() {
         <Pressable onPress={browseGuest} style={{ marginTop: 2 }}>
           <Text style={st.guest}>Browse as guest</Text>
         </Pressable>
+
+        <View style={st.indirectBrand}>
+          <Text style={st.indirectText}>nfil3d.com · Made in India</Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -476,10 +472,7 @@ export default function Login() {
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#FFFFFF" },
   hero: {
-    height: 210,
-    backgroundColor: YELLOW,
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: "#141418",
     overflow: "hidden",
     position: "relative",
   },
@@ -489,80 +482,68 @@ const st = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "rgba(255,255,255,0.65)",
+    backgroundColor: "rgba(255,255,255,0.85)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
   },
-  logoWrap: { alignItems: "center", gap: 6, marginBottom: 26 },
-  logoRing: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: "#FFFFFF",
-    padding: 3,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoImg: { width: "100%", height: "100%", borderRadius: 31 },
-  brand: { fontSize: 17, fontWeight: "800", color: DARK, letterSpacing: 1.6 },
-  waveAmber: {
-    position: "absolute",
-    bottom: -62,
-    left: -40,
-    right: -40,
-    height: 84,
-    backgroundColor: AMBER,
-    borderTopLeftRadius: 220,
-    borderTopRightRadius: 140,
-    opacity: 0.45,
-  },
-  waveWhite: {
-    position: "absolute",
-    bottom: -66,
-    left: -30,
-    right: -30,
-    height: 82,
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 180,
-    borderTopRightRadius: 240,
-  },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginBottom: 8,
-    zIndex: 3,
-  },
   slideCard: {
-    height: 112,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 22,
+    paddingBottom: 38,
     justifyContent: "flex-end",
-    gap: 3,
     overflow: "hidden",
     backgroundColor: "#141418",
   },
   slideOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(12, 12, 16, 0.58)",
+    backgroundColor: "rgba(12, 12, 16, 0.52)",
+  },
+  slideInner: {
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
+    gap: 4,
   },
   slidePill: {
     alignSelf: "flex-start",
     backgroundColor: YELLOW,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 999,
     marginBottom: 2,
   },
-  slidePillT: { color: DARK, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.4 },
-  slideTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "800", letterSpacing: -0.2 },
-  slideSub: { color: "rgba(255,255,255,0.88)", fontSize: 11.5, fontWeight: "500" },
-  slideDots: { flexDirection: "row", justifyContent: "center", gap: 5, marginTop: 6 },
+  slidePillT: { color: DARK, fontSize: 10, fontWeight: "800", letterSpacing: 0.4 },
+  slideTitle: { color: "#FFFFFF", fontSize: 18, fontWeight: "800", letterSpacing: -0.3 },
+  slideSub: { color: "rgba(255,255,255,0.9)", fontSize: 12.5, fontWeight: "500" },
+  slideDots: {
+    position: "absolute",
+    bottom: 28,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
+    zIndex: 10,
+  },
   slideDot: { height: 5, borderRadius: 3 },
-  body: { flex: 1, backgroundColor: "#FFFFFF" },
+  bodySheet: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    marginTop: -20,
+  },
+  indirectBrand: {
+    alignItems: "center",
+    marginTop: 8,
+    opacity: 0.48,
+  },
+  indirectText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: MUTED,
+    letterSpacing: 0.4,
+  },
   heading: {
     fontSize: 21,
     fontWeight: "700",
