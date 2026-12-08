@@ -7,6 +7,7 @@ import { useRouter, Stack } from "expo-router";
 import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
 import { QUIZ } from "../components/banners";
+import BottomNav from "../components/BottomNav";
 
 type Q = { q: string; opts: string[]; a: number };
 const QUESTIONS: Q[] = [
@@ -262,7 +263,7 @@ export default function Quiz() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: true, title: "Filament Quiz", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 150, gap: 18 }}>
         <Image source={dark ? QUIZ.dark : QUIZ.light} style={st.banner} contentFit="cover" />
         <View style={st.track}>
           {QUESTIONS.map((_, k) => (
@@ -292,12 +293,13 @@ export default function Quiz() {
         </View>
       </ScrollView>
       {picked != null && (
-        <View style={[st.bar, { backgroundColor: c.bg, borderColor: c.sep }]}>
+        <View style={[st.bar, { backgroundColor: c.bg, borderColor: c.sep, paddingBottom: 86 }]}>
           <Pressable style={[st.cta, { backgroundColor: c.label }]} onPress={next}>
             <Text style={{ color: c.bg, fontWeight: "800", fontSize: 16 }}>{last ? "See result" : "Next question"}</Text>
           </Pressable>
         </View>
       )}
+      <BottomNav active="learn" />
     </View>
   );
 }

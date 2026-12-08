@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, Linking, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path } from "react-native-svg";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
@@ -28,10 +28,10 @@ const LIVE_CARDS = [
     sub: "₹1,10,100 prizes · #NFil3DPIC2026 · 50% Judges + 50% Vote",
     cta: "Join challenge →",
     bg: "#FF521B",
-    overlay: "rgba(210, 56, 12, 0.72)",
+    overlay: "rgba(180, 40, 8, 0.86)",
     image: HERO.printers.dark,
     fg: "#FFFFFF",
-    subFg: "rgba(255,255,255,0.92)",
+    subFg: "rgba(255,255,255,0.94)",
     icon: "trophy-outline" as const,
     route: "/(tabs)/community",
   },
@@ -41,11 +41,11 @@ const LIVE_CARDS = [
     title: "Quiz & Print Winners",
     sub: "Weekly winners announced · Score 5/5 to enter",
     cta: "Play & win →",
-    bg: "#1F1A0B",
-    overlay: "rgba(24, 20, 8, 0.66)",
+    bg: "#14120B",
+    overlay: "rgba(14, 14, 18, 0.88)",
     image: QUIZ.dark,
     fg: "#F7D347",
-    subFg: "rgba(255,255,255,0.90)",
+    subFg: "rgba(255,255,255,0.92)",
     icon: "ribbon-outline" as const,
     route: "/quiz",
   },
@@ -56,10 +56,10 @@ const LIVE_CARDS = [
     sub: "Daily reels, giveaways & community showcases",
     cta: "Open Instagram →",
     bg: "#D6409F",
-    overlay: "rgba(165, 32, 118, 0.72)",
+    overlay: "rgba(136, 22, 95, 0.86)",
     image: LOGIN_SLIDES[0].image,
     fg: "#FFFFFF",
-    subFg: "rgba(255,255,255,0.92)",
+    subFg: "rgba(255,255,255,0.94)",
     icon: "logo-instagram" as const,
     url: "https://www.instagram.com/nfil3d/",
   },
@@ -69,8 +69,8 @@ const LIVE_CARDS = [
     title: "Print Guides & STL Drops",
     sub: "Fresh 3D models & calibration tips updated weekly",
     cta: "Explore now →",
-    bg: "#1E293B",
-    overlay: "rgba(20, 30, 54, 0.72)",
+    bg: "#141B2D",
+    overlay: "rgba(15, 23, 42, 0.88)",
     image: HERO.design.dark,
     fg: "#FFFFFF",
     subFg: "rgba(255,255,255,0.90)",
@@ -95,6 +95,27 @@ export default function Home() {
   const liveScrollRef = useRef<ScrollView>(null);
   const livePausedRef = useRef(false);
   const pulseAnim = useRef(new Animated.Value(0)).current;
+  const coinSpin = useRef(new Animated.Value(0)).current;
+  const coinScale = useRef(new Animated.Value(0.65)).current;
+
+  useFocusEffect(
+    useCallback(() => {
+      coinSpin.setValue(0);
+      coinScale.setValue(0.65);
+      Animated.parallel([
+        Animated.timing(coinSpin, {
+          toValue: 1,
+          duration: 850,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.sequence([
+          Animated.spring(coinScale, { toValue: 1.15, friction: 4, tension: 200, useNativeDriver: true }),
+          Animated.spring(coinScale, { toValue: 1, friction: 6, tension: 160, useNativeDriver: true }),
+        ]),
+      ]).start();
+    }, [coinSpin, coinScale])
+  );
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -267,7 +288,18 @@ export default function Home() {
             ]}
             onPress={() => router.push("/quiz" as any)}
           >
-            <View style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
+            <Animated.View
+              style={{
+                width: 46,
+                height: 46,
+                alignItems: "center",
+                justifyContent: "center",
+                transform: [
+                  { scale: coinScale },
+                  { rotateY: coinSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) },
+                ],
+              }}
+            >
               <Svg width={46} height={46} viewBox="0 0 100 100" fill="none">
                 <Circle cx={50} cy={50} r={48} fill="#FFCA3A" />
                 <Circle cx={50} cy={50} r={36} fill="#C47600" />
@@ -280,7 +312,7 @@ export default function Home() {
                   strokeLinecap="round"
                 />
               </Svg>
-            </View>
+            </Animated.View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.progressTitle, { color: c.label }]}>Filament Quiz</Text>
               <Text style={[styles.progressSub, { color: c.label2 }]}>5 questions · Earn rewards</Text>
@@ -376,7 +408,7 @@ export default function Home() {
                       else if (item.route) router.push(item.route as any);
                     }}
                   >
-                    <Image source={item.image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+                    <Image source={item.image} style={[StyleSheet.absoluteFillObject, { opacity: 0.25 }]} contentFit="cover" />
                     <View style={[StyleSheet.absoluteFillObject, { backgroundColor: item.overlay }]} />
                     <View style={styles.liveTop}>
                       <View style={styles.livePill}>

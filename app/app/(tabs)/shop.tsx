@@ -46,13 +46,20 @@ export default function Shop() {
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (q) return products.filter((p) => (p.name + " " + (p.material ?? "")).toLowerCase().includes(q));
+    const hasStockData = Object.keys(stock).length > 0;
+    const hideOutOfStockBookOrPen = (p: Product) => {
+      if (!hasStockData) return true;
+      const isBookOrPen = shopCategory(p as any) === "pen" || /book/i.test(p.name) || /book/i.test(p.category ?? "");
+      if (isBookOrPen && (stock[p.id] ?? 0) <= 0) return false;
+      return true;
+    };
+    if (q) return products.filter((p) => hideOutOfStockBookOrPen(p) && (p.name + " " + (p.material ?? "")).toLowerCase().includes(q));
     // N1, N2 and Mini-N lead 3D Printers; everything else keeps A–Z order.
     const inCat = products
-      .filter((p) => shopCategory(p as any) === cat)
+      .filter((p) => shopCategory(p as any) === cat && hideOutOfStockBookOrPen(p))
       .sort((a, b) => pinRank(a as any) - pinRank(b as any));
     return cat !== "filament" || mat === "All" ? inCat : inCat.filter((p) => p.material === mat);
-  }, [products, cat, mat, query]);
+  }, [products, stock, cat, mat, query]);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

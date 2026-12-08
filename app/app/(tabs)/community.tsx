@@ -240,6 +240,7 @@ export default function CommunityTab() {
   const [tasksOpen, setTasksOpen] = useState(true);
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
+  const [toastMsg, setToastMsg] = useState("You're in! #NFil3DPIC2026 live updates enabled");
   const [heroIdx, setHeroIdx] = useState(0);
   const bannerScrollRef = useRef<ScrollView>(null);
   const bannerW = width - 32;
@@ -259,6 +260,8 @@ export default function CommunityTab() {
   const ringAnim = useRef(new Animated.Value(0)).current;
   const burstAnim = useRef(new Animated.Value(0)).current;
   const toastAnim = useRef(new Animated.Value(0)).current;
+  const submitScale = useRef(new Animated.Value(1)).current;
+  const submitBurst = useRef(new Animated.Value(0)).current;
 
   const handleToggleInterested = () => {
     const nextInterested = !reg.interested;
@@ -358,13 +361,32 @@ export default function CommunityTab() {
 
   const handleSubmitRegistration = () => {
     if (!reg.name.trim() || !reg.instagram.trim() || !reg.orderId.trim()) {
+      Animated.sequence([
+        Animated.timing(submitScale, { toValue: 0.94, duration: 70, useNativeDriver: true }),
+        Animated.spring(submitScale, { toValue: 1, friction: 4, useNativeDriver: true }),
+      ]).start();
       Alert.alert("Required", "Enter Name, Instagram @handle, and N-Fil3D Order ID.");
       return;
     }
     const handle = reg.instagram.startsWith("@") ? reg.instagram.trim() : `@${reg.instagram.trim()}`;
     saveReg({ ...reg, instagram: handle, registered: true, interested: true });
-    Alert.alert("Registered!", "Saved for #NFil3DPIC2026.");
-    setSubTab("Feed");
+    submitScale.setValue(0.88);
+    submitBurst.setValue(0);
+    toastAnim.setValue(0);
+    setToastMsg("Registered for #NFil3DPIC2026! 🎉");
+    setShowToast(true);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.spring(submitScale, { toValue: 1.08, friction: 4, tension: 220, useNativeDriver: true }),
+        Animated.spring(submitScale, { toValue: 1, friction: 6, tension: 180, useNativeDriver: true }),
+      ]),
+      Animated.timing(submitBurst, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.sequence([
+        Animated.spring(toastAnim, { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }),
+        Animated.delay(1900),
+        Animated.timing(toastAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+      ]),
+    ]).start(() => setShowToast(false));
   };
 
   const shareChallenge = async () => {
@@ -804,11 +826,36 @@ export default function CommunityTab() {
                 style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
               />
 
-              <Pressable style={st.submitBtn} onPress={handleSubmitRegistration}>
-                <Text style={st.submitBtnT}>
-                  {reg.registered ? "Update Entry ✓" : "Submit Registration"}
-                </Text>
-              </Pressable>
+              <View style={{ position: "relative", alignItems: "center", justifyContent: "center" }}>
+                {BURST_PARTICLES.map((p, i) => (
+                  <Animated.View
+                    key={`sub-${i}`}
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      width: p.size,
+                      height: p.round ? p.size : p.size * 0.6,
+                      borderRadius: p.round ? p.size / 2 : 2,
+                      backgroundColor: p.color,
+                      zIndex: 10,
+                      opacity: submitBurst.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+                      transform: [
+                        { translateX: submitBurst.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx * 1.4] }) },
+                        { translateY: submitBurst.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
+                        { rotate: submitBurst.interpolate({ inputRange: [0, 1], outputRange: ["0deg", p.rot] }) },
+                        { scale: submitBurst.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.4, 1.25, 0.5] }) },
+                      ],
+                    }}
+                  />
+                ))}
+                <Animated.View style={{ width: "100%", transform: [{ scale: submitScale }] }}>
+                  <Pressable style={st.submitBtn} onPress={handleSubmitRegistration}>
+                    <Text style={st.submitBtnT}>
+                      {reg.registered ? "Update Entry ✓" : "Submit Registration"}
+                    </Text>
+                  </Pressable>
+                </Animated.View>
+              </View>
             </View>
 
             {/* Collapsible Engagement Checklist */}
@@ -982,7 +1029,7 @@ export default function CommunityTab() {
           ]}
         >
           <Ionicons name="sparkles" size={15} color="#141418" />
-          <Text style={st.toastText}>You're in! #NFil3DPIC2026 live updates enabled</Text>
+          <Text style={st.toastText}>{toastMsg}</Text>
         </Animated.View>
       )}
 
