@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Defs, LinearGradient, Polygon, Stop } from "react-native-svg";
 import { useRouter, Stack } from "expo-router";
 import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
@@ -16,6 +17,203 @@ const QUESTIONS: Q[] = [
   { q: "Standard filament diameter for most desktop printers?", opts: ["3.00 mm", "2.85 mm", "1.75 mm", "0.4 mm"], a: 2 },
 ];
 
+const CONFETTI = [
+  { left: "8%", color: "#FF521B", w: 8, h: 14, delay: 0, dur: 2400 },
+  { left: "16%", color: "#F7D347", w: 10, h: 8, delay: 300, dur: 2700 },
+  { left: "24%", color: "#38BDF8", w: 7, h: 13, delay: 120, dur: 2200 },
+  { left: "33%", color: "#A855F7", w: 9, h: 9, delay: 500, dur: 2600 },
+  { left: "42%", color: "#34C759", w: 8, h: 14, delay: 200, dur: 2300 },
+  { left: "51%", color: "#FF521B", w: 9, h: 10, delay: 650, dur: 2500 },
+  { left: "60%", color: "#F7D347", w: 8, h: 14, delay: 100, dur: 2800 },
+  { left: "68%", color: "#38BDF8", w: 10, h: 8, delay: 420, dur: 2350 },
+  { left: "77%", color: "#A855F7", w: 8, h: 13, delay: 250, dur: 2650 },
+  { left: "86%", color: "#34C759", w: 9, h: 9, delay: 550, dur: 2450 },
+  { left: "92%", color: "#FF521B", w: 7, h: 12, delay: 150, dur: 2550 },
+];
+
+function ConfettiPiece({ left, color, w, h, delay, dur }: (typeof CONFETTI)[number]) {
+  const fall = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(fall, {
+          toValue: 1,
+          duration: dur,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fall, { toValue: 0, duration: 0, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [delay, dur, fall]);
+
+  const translateY = fall.interpolate({ inputRange: [0, 1], outputRange: [-30, 320] });
+  const rotate = fall.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "320deg"] });
+  const opacity = fall.interpolate({ inputRange: [0, 0.15, 0.85, 1], outputRange: [0, 1, 1, 0] });
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: left as any,
+        width: w,
+        height: h,
+        borderRadius: 2,
+        backgroundColor: color,
+        opacity,
+        transform: [{ translateY }, { rotate }],
+      }}
+    />
+  );
+}
+
+function QuizCelebration({
+  score,
+  total,
+  dark,
+  c,
+  onDone,
+  onReplay,
+}: {
+  score: number;
+  total: number;
+  dark: boolean;
+  c: any;
+  onDone: () => void;
+  onReplay: () => void;
+}) {
+  const badgeScale = useRef(new Animated.Value(0.3)).current;
+  const titleAnim = useRef(new Animated.Value(0)).current;
+  const statsAnim = useRef(new Animated.Value(0)).current;
+  const btnAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(badgeScale, { toValue: 1, friction: 5, tension: 150, useNativeDriver: true }),
+      Animated.timing(titleAnim, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(statsAnim, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(btnAnim, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+  }, [badgeScale, titleAnim, statsAnim, btnAnim]);
+
+  const coins = score * 20;
+  const xp = score * 150;
+  const levelUp = score >= 4;
+  const bg = dark ? "#141210" : "#FFF8E6";
+  const statBg = dark ? "#1E1D1B" : "#FFFFFF";
+
+  return (
+    <View style={{ flex: 1, backgroundColor: bg }}>
+      <Stack.Screen options={{ headerShown: true, title: "", headerStyle: { backgroundColor: bg }, headerTintColor: c.label }} />
+
+      <View style={st.confettiBox} pointerEvents="none">
+        {CONFETTI.map((p, idx) => (
+          <ConfettiPiece key={idx} {...p} />
+        ))}
+      </View>
+
+      <View style={st.result}>
+        {/* Golden Hexagon Badge */}
+        <Animated.View style={[st.hexWrap, { transform: [{ scale: badgeScale }] }]}>
+          <Svg width={116} height={116} viewBox="0 0 100 100">
+            <Defs>
+              <LinearGradient id="hexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <Stop offset="0%" stopColor="#FFE066" />
+                <Stop offset="100%" stopColor="#F5A623" />
+              </LinearGradient>
+            </Defs>
+            <Polygon
+              points="50,4 92,27 92,73 50,96 8,73 8,27"
+              fill="url(#hexGrad)"
+              stroke="#FFFFFF"
+              strokeWidth={5}
+            />
+          </Svg>
+          <View style={st.hexCenter}>
+            <Text style={st.hexNum}>{score}</Text>
+            <Text style={st.hexSub}>/ {total}</Text>
+          </View>
+        </Animated.View>
+
+        <Animated.View
+          style={{
+            alignItems: "center",
+            gap: 6,
+            opacity: titleAnim,
+            transform: [{ translateY: titleAnim.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+          }}
+        >
+          <Text style={[st.levelTitle, { color: c.label }]}>{levelUp ? "LEVEL UP!" : "NICE TRY!"}</Text>
+          <Text style={{ color: c.label2, textAlign: "center", fontSize: 13.5, lineHeight: 20 }}>
+            {score === total
+              ? "Perfect score! You're entered in this week's NFIL3D rewards draw."
+              : "Score 5/5 to enter the weekly NFIL3D rewards draw."}
+          </Text>
+        </Animated.View>
+
+        {/* Two Reward Stat Cards */}
+        <Animated.View
+          style={[
+            st.statRow,
+            {
+              opacity: statsAnim,
+              transform: [{ translateY: statsAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
+            },
+          ]}
+        >
+          <View style={[st.statCard, { backgroundColor: statBg, borderColor: c.sep }]}>
+            <View style={[st.statDot, { backgroundColor: "#F7D347" }]}>
+              <Ionicons name="logo-bitcoin" size={14} color="#141416" />
+            </View>
+            <Text style={[st.statVal, { color: c.label }]}>+{coins}</Text>
+            <Text style={[st.statLbl, { color: c.label2 }]}>N-Coins Earned</Text>
+          </View>
+
+          <View style={[st.statCard, { backgroundColor: statBg, borderColor: c.sep }]}>
+            <View style={[st.statDot, { backgroundColor: "#38BDF8" }]}>
+              <Ionicons name="star" size={13} color="#FFFFFF" />
+            </View>
+            <Text style={[st.statVal, { color: c.label }]}>+{xp}</Text>
+            <Text style={[st.statLbl, { color: c.label2 }]}>XP Earned</Text>
+          </View>
+        </Animated.View>
+
+        <Animated.View
+          style={{
+            width: "100%",
+            gap: 10,
+            marginTop: 6,
+            opacity: btnAnim,
+            transform: [{ translateY: btnAnim.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }],
+          }}
+        >
+          <Pressable
+            style={({ pressed }) => [st.continueBtn, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}
+            onPress={onDone}
+          >
+            <Text style={st.continueT}>Continue</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [st.replayBtn, { backgroundColor: statBg, borderColor: c.sep }, pressed && { opacity: 0.8 }]}
+            onPress={onReplay}
+          >
+            <Text style={{ color: c.label, fontWeight: "700", fontSize: 14 }}>Play Again</Text>
+            <View style={st.bonusPill}>
+              <Text style={st.bonusPillT}>+{coins} Coins</Text>
+            </View>
+          </Pressable>
+        </Animated.View>
+      </View>
+    </View>
+  );
+}
+
 export default function Quiz() {
   const c = useColors();
   const router = useRouter();
@@ -28,34 +226,42 @@ export default function Quiz() {
   const q = QUESTIONS[i];
   const last = i === QUESTIONS.length - 1;
 
-  const choose = (idx: number) => { if (picked == null) { setPicked(idx); if (idx === q.a) setScore((s) => s + 1); } };
-  const next = () => { if (last) setDone(true); else { setI(i + 1); setPicked(null); } };
+  const choose = (idx: number) => {
+    if (picked == null) {
+      setPicked(idx);
+      if (idx === q.a) setScore((s) => s + 1);
+    }
+  };
+  const next = () => {
+    if (last) setDone(true);
+    else {
+      setI(i + 1);
+      setPicked(null);
+    }
+  };
+  const replay = () => {
+    setI(0);
+    setPicked(null);
+    setScore(0);
+    setDone(false);
+  };
 
   if (done) {
-    const perfect = score === QUESTIONS.length;
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
-        <Stack.Screen options={{ headerShown: true, title: "", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
-        <View style={st.result}>
-          <View style={[st.badge, { backgroundColor: perfect ? "#E6F4EA" : c.ph }]}>
-            <Ionicons name={perfect ? "trophy" : "ribbon-outline"} size={46} color={perfect ? "#1E9E4A" : c.label2} />
-          </View>
-          <Text style={[st.score, { color: c.label }]}>{score} / {QUESTIONS.length}</Text>
-          <Text style={{ color: c.label2, textAlign: "center", fontSize: 15, lineHeight: 22 }}>
-            {perfect ? "Perfect score! You’re entered in this week’s draw for nfil3d.com coupons and products. 🎉"
-                     : "Nice try! Come back next week for a fresh quiz and another shot at the draw."}
-          </Text>
-          <Pressable style={[st.cta, { backgroundColor: c.accent }]} onPress={() => router.back()}>
-            <Text style={{ color: c.accentFg, fontWeight: "800", fontSize: 16 }}>Done</Text>
-          </Pressable>
-        </View>
-      </View>
+      <QuizCelebration
+        score={score}
+        total={QUESTIONS.length}
+        dark={dark}
+        c={c}
+        onDone={() => router.back()}
+        onReplay={replay}
+      />
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ headerShown: true, title: "Filament Basics", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
+      <Stack.Screen options={{ headerShown: true, title: "Filament Quiz", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
         <Image source={dark ? QUIZ.dark : QUIZ.light} style={st.banner} contentFit="cover" />
         <View style={st.track}>
@@ -104,7 +310,30 @@ const st = StyleSheet.create({
   opt: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 16 },
   bar: { padding: 16, paddingBottom: 28, borderTopWidth: StyleSheet.hairlineWidth },
   cta: { borderRadius: 14, alignItems: "center", justifyContent: "center", paddingVertical: 16 },
-  result: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30, gap: 16 },
-  badge: { width: 96, height: 96, borderRadius: 48, alignItems: "center", justifyContent: "center" },
-  score: { fontSize: 44, fontWeight: "900", letterSpacing: -1 },
+  confettiBox: { position: "absolute", top: 0, left: 0, right: 0, height: 340, overflow: "hidden", zIndex: 1 },
+  result: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 26, gap: 18, zIndex: 2 },
+  hexWrap: { width: 116, height: 116, alignItems: "center", justifyContent: "center", position: "relative" },
+  hexCenter: { position: "absolute", alignItems: "center", justifyContent: "center" },
+  hexNum: { fontSize: 36, fontWeight: "900", color: "#FFFFFF", lineHeight: 38 },
+  hexSub: { fontSize: 12, fontWeight: "700", color: "rgba(255,255,255,0.9)" },
+  levelTitle: { fontSize: 24, fontWeight: "800", letterSpacing: 0.6 },
+  statRow: { flexDirection: "row", gap: 12, width: "100%" },
+  statCard: {
+    flex: 1, borderRadius: 20, paddingVertical: 16, paddingHorizontal: 12,
+    alignItems: "center", gap: 6, borderWidth: StyleSheet.hairlineWidth,
+  },
+  statDot: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  statVal: { fontSize: 20, fontWeight: "800" },
+  statLbl: { fontSize: 11.5, fontWeight: "600" },
+  continueBtn: {
+    height: 52, borderRadius: 999, backgroundColor: "#FF521B",
+    alignItems: "center", justifyContent: "center",
+  },
+  continueT: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
+  replayBtn: {
+    height: 48, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18,
+  },
+  bonusPill: { backgroundColor: "#FFF3C4", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  bonusPillT: { fontSize: 11.5, fontWeight: "800", color: "#B87A00" },
 });
