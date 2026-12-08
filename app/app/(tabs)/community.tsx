@@ -240,6 +240,20 @@ export default function CommunityTab() {
   const [tasksOpen, setTasksOpen] = useState(true);
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const bannerScrollRef = useRef<ScrollView>(null);
+  const bannerW = width - 32;
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setHeroIdx((prev) => {
+        const next = (prev + 1) % 4;
+        bannerScrollRef.current?.scrollTo({ x: next * bannerW, animated: true });
+        return next;
+      });
+    }, 4200);
+    return () => clearInterval(t);
+  }, [bannerW]);
 
   const btnScale = useRef(new Animated.Value(1)).current;
   const ringAnim = useRef(new Animated.Value(0)).current;
@@ -439,55 +453,166 @@ export default function CommunityTab() {
           </View>
         </View>
 
-        {/* Visual Hero Banner with Image */}
-        <View style={st.heroCard}>
-          <Image source={HERO.printers.dark} style={st.heroImg} contentFit="cover" />
-          <View style={st.heroOverlay} />
-          <View style={st.heroContent}>
-            <View style={st.rowBetween}>
-              <View style={st.livePill}>
-                <View style={st.liveDot} />
-                <Text style={st.livePillT}>₹1,10,100 PRIZE POOL</Text>
+        {/* 4-Slide Competition Banner Carousel */}
+        <View style={{ marginBottom: 14 }}>
+          <ScrollView
+            ref={bannerScrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const i = Math.round(e.nativeEvent.contentOffset.x / bannerW);
+              setHeroIdx(Math.max(0, Math.min(3, i)));
+            }}
+            style={{ borderRadius: 20, overflow: "hidden" }}
+          >
+            {/* Slide 1: Grand Prize Pool */}
+            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
+              <Image source={HERO.printers.dark} style={st.heroImg} contentFit="cover" />
+              <View style={st.heroOverlay} />
+              <View style={st.heroContent}>
+                <View style={st.rowBetween}>
+                  <View style={st.livePill}>
+                    <View style={st.liveDot} />
+                    <Text style={st.livePillT}>₹1,10,100 PRIZE POOL</Text>
+                  </View>
+                  <Text style={st.hashT}>7 WINNERS</Text>
+                </View>
+                <Text style={st.heroTitle}>Print India Challenge 2026</Text>
+                <View style={st.prizeRow}>
+                  <View style={st.prizeChip}>
+                    <Text style={st.prizeVal}>₹1,00,000</Text>
+                    <Text style={st.prizeLbl}>Grand</Text>
+                  </View>
+                  <View style={st.prizeChip}>
+                    <Text style={st.prizeVal}>₹5,100</Text>
+                    <Text style={st.prizeLbl}>Top Engage</Text>
+                  </View>
+                  <View style={st.prizeChip}>
+                    <Text style={st.prizeVal}>5×₹1,000</Text>
+                    <Text style={st.prizeLbl}>Share</Text>
+                  </View>
+                </View>
+                <View style={st.heroActions}>
+                  <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
+                    <Text style={st.heroPrimaryT}>{reg.registered ? "My Pass ✓" : "Register"}</Text>
+                  </Pressable>
+                  <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
+                    <Ionicons name="share-social-outline" size={15} color="#FFF" />
+                  </Pressable>
+                  <Pressable
+                    style={st.heroSecBtn}
+                    onPress={() => Linking.openURL("https://www.instagram.com/nfil3d/")}
+                  >
+                    <Ionicons name="logo-instagram" size={15} color="#FFF" />
+                  </Pressable>
+                </View>
               </View>
-              <Text style={st.hashT}>7 WINNERS</Text>
             </View>
 
-            <Text style={st.heroTitle}>Print India Challenge 2026</Text>
-
-            <View style={st.prizeRow}>
-              <View style={st.prizeChip}>
-                <Text style={st.prizeVal}>₹1,00,000</Text>
-                <Text style={st.prizeLbl}>Grand</Text>
-              </View>
-              <View style={st.prizeChip}>
-                <Text style={st.prizeVal}>₹5,100</Text>
-                <Text style={st.prizeLbl}>Top Engage</Text>
-              </View>
-              <View style={st.prizeChip}>
-                <Text style={st.prizeVal}>5×₹1,000</Text>
-                <Text style={st.prizeLbl}>Share</Text>
+            {/* Slide 2: 50% Judges + 50% Audience Vote */}
+            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
+              <Image source={LOGIN_SLIDES[0].image} style={st.heroImg} contentFit="cover" />
+              <View style={st.heroOverlay} />
+              <View style={st.heroContent}>
+                <View style={st.rowBetween}>
+                  <View style={[st.livePill, { backgroundColor: "#3B82F6" }]}>
+                    <Text style={st.livePillT}>FAIR 10-PT SCORING</Text>
+                  </View>
+                  <Text style={st.hashT}>50 / 50 SPLIT</Text>
+                </View>
+                <Text style={st.heroTitle}>50% Judges + 50% Audience</Text>
+                <Text style={st.heroBannerSub}>
+                  Expert panel (Karan Sethi, Shraddha Mamidala &amp; 3 design leaders) + live community votes.
+                </Text>
+                <View style={st.heroActions}>
+                  <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Leaderboard")}>
+                    <Text style={st.heroPrimaryT}>Vote Top 10 →</Text>
+                  </Pressable>
+                  <Pressable style={st.heroSecBtn} onPress={() => setSubTab("Rules")}>
+                    <Text style={st.heroSecT}>Judges</Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
 
-            <View style={st.heroActions}>
-              <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
-                <Text style={st.heroPrimaryT}>{reg.registered ? "My Pass ✓" : "Register"}</Text>
-              </Pressable>
-              <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
-                <Ionicons name="share-social-outline" size={15} color="#FFF" />
-              </Pressable>
+            {/* Slide 3: Weekly Top 10 & Story Rewards */}
+            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
+              <Image source={HERO.design.dark} style={st.heroImg} contentFit="cover" />
+              <View style={st.heroOverlay} />
+              <View style={st.heroContent}>
+                <View style={st.rowBetween}>
+                  <View style={[st.livePill, { backgroundColor: "#D6409F" }]}>
+                    <Text style={st.livePillT}>WEEKLY TOP 10</Text>
+                  </View>
+                  <Text style={st.hashT}>ENGAGEMENT PRIZES</Text>
+                </View>
+                <Text style={st.heroTitle}>Tag 5 Friends &amp; Repost</Text>
+                <Text style={st.heroBannerSub}>
+                  Follow @nfil3d, comment, tag 5 friends, repost to Story &amp; tag @anthropicai for ₹5,100 + 5×₹1,000!
+                </Text>
+                <View style={st.heroActions}>
+                  <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
+                    <Text style={st.heroPrimaryT}>Checklist ({completedTasks}/5)</Text>
+                  </Pressable>
+                  <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
+                    <Ionicons name="share-social-outline" size={15} color="#FFF" />
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+
+            {/* Slide 4: Spool Proof & 1,000+ Entries */}
+            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
+              <Image source={HERO.ideas.dark} style={st.heroImg} contentFit="cover" />
+              <View style={st.heroOverlay} />
+              <View style={st.heroContent}>
+                <View style={st.rowBetween}>
+                  <View style={[st.livePill, { backgroundColor: "#10B981" }]}>
+                    <Text style={st.livePillT}>1,000+ ENTRIES GOAL</Text>
+                  </View>
+                  <Text style={st.hashT}>1–31 JULY</Text>
+                </View>
+                <Text style={st.heroTitle}>Show Your N-Fil3D Spool</Text>
+                <Text style={st.heroBannerSub}>
+                  Post your 3D print reel/carousel on Instagram with the N-Fil3D spool visible &amp; Order ID proof.
+                </Text>
+                <View style={st.heroActions}>
+                  <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
+                    <Text style={st.heroPrimaryT}>Submit Entry →</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+
+          {/* Banner Dots */}
+          <View style={st.dotRow}>
+            {[0, 1, 2, 3].map((i) => (
               <Pressable
-                style={st.heroSecBtn}
-                onPress={() => Linking.openURL("https://www.instagram.com/nfil3d/")}
-              >
-                <Ionicons name="logo-instagram" size={15} color="#FFF" />
-              </Pressable>
-            </View>
+                key={i}
+                onPress={() => {
+                  setHeroIdx(i);
+                  bannerScrollRef.current?.scrollTo({ x: i * bannerW, animated: true });
+                }}
+                style={[
+                  st.dot,
+                  {
+                    width: heroIdx === i ? 18 : 6,
+                    backgroundColor: heroIdx === i ? "#F7D347" : c.border,
+                  },
+                ]}
+              />
+            ))}
           </View>
         </View>
 
-        {/* Sub-tabs (High contrast in both light & dark modes) */}
-        <View style={st.subTabRow}>
+        {/* Sub-tabs (scrollable with clean padding) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={st.subTabRow}
+        >
           {(["Feed", "Register", "Leaderboard", "Rules"] as SubTab[]).map((t) => {
             const active = subTab === t;
             return (
@@ -508,7 +633,7 @@ export default function CommunityTab() {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         {/* TAB 1: VISUAL FEED (Expandable Updates + Photo Grid) */}
         {subTab === "Feed" && (
@@ -995,10 +1120,13 @@ const st = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  subTabRow: { flexDirection: "row", gap: 8, marginBottom: 14 },
+  heroSecT: { color: "#FFF", fontSize: 12.5, fontWeight: "700" },
+  heroBannerSub: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, lineHeight: 18 },
+  dotRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 8 },
+  dot: { height: 6, borderRadius: 3 },
+  subTabRow: { gap: 8, paddingBottom: 14 },
   subTabPill: {
-    flex: 1,
-    alignItems: "center",
+    paddingHorizontal: 15,
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
