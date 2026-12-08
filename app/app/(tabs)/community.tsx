@@ -101,46 +101,46 @@ const DEFAULT_REG: RegistrationData = {
 const INITIAL_ENTRIES: EntryItem[] = [
   {
     id: "e1",
-    title: "Bharatanatyam Automaton",
+    title: "Articulated Deadpool Print",
     creator: "Aarav Mehta",
     handle: "@aarav.prints",
     city: "Mumbai",
-    material: "Silk PLA+ Gold",
+    material: "HS PLA+ Crimson & Black",
     week: 2,
     judgesRank: 1,
     likes: 418,
-    image: HERO.ideas.light,
+    image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-5.png" },
     tag: "Wk 2 #1",
   },
   {
     id: "e2",
-    title: "ISRO Launchpad Diorama",
+    title: "Low-Poly Origami Panda",
     creator: "Team SkyForge",
     handle: "@skyforge_3d",
     city: "Bengaluru",
-    material: "Matte PLA+ White",
+    material: "Matte PLA+ Terracotta",
     week: 2,
     judgesRank: 2,
     likes: 389,
-    image: LOGIN_SLIDES[1].image,
+    image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-2.jpg" },
     tag: "Wk 2 Top 10",
   },
   {
     id: "e3",
-    title: "Kinetic Lotus Lamp",
+    title: "Sonic Speed Figure",
     creator: "Riya Verma",
     handle: "@riya.makes",
     city: "Pune",
-    material: "Translucent PETG",
+    material: "Silk PLA+ Cobalt Blue",
     week: 1,
     judgesRank: 3,
     likes: 342,
-    image: HERO.design.light,
+    image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-5.jpg" },
     tag: "Wk 1 Winner",
   },
   {
     id: "e4",
-    title: "Monocoque RC Drone",
+    title: "RC Excavator Assembly",
     creator: "Kabir Singh",
     handle: "@kabir_fpv",
     city: "Delhi",
@@ -148,33 +148,33 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 1,
     judgesRank: 4,
     likes: 295,
-    image: HERO.imagination.light,
+    image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-4.png" },
     tag: "Wk 1 Top 10",
   },
   {
     id: "e5",
-    title: "Parametric Running Sole",
+    title: "Turbo 3DBenchy Remix",
     creator: "Neha Kulkarni",
     handle: "@neha.cad",
     city: "Hyderabad",
-    material: "TPU 95A",
+    material: "TPU 95A & PLA+",
     week: 2,
     judgesRank: 5,
     likes: 251,
-    image: LOGIN_SLIDES[0].image,
+    image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-3.png" },
     tag: "Wk 2 Top 10",
   },
   {
     id: "e6",
-    title: "3D Pen Architectural Dome",
+    title: "Dual-Print Labubu Duo",
     creator: "Rohan Das",
     handle: "@rohan_3dpen",
     city: "Kolkata",
-    material: "N-Fil3D PLA+ Neon",
+    material: "N-Fil3D PLA+ Pastel",
     week: 1,
     judgesRank: 6,
     likes: 214,
-    image: LOGIN_SLIDES[2].image,
+    image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-8.png" },
     tag: "Wk 1 Top 10",
   },
 ];
@@ -732,7 +732,7 @@ export default function CommunityTab() {
                     style={[st.gridCard, { width: cardW, backgroundColor: c.card, borderColor: c.border }]}
                   >
                     <View style={st.imgBox}>
-                      <Image source={item.image} style={st.cardImg} contentFit="cover" />
+                      <Image source={item.image} style={st.cardImg} contentFit="contain" />
                       <View style={st.rankTag}>
                         <Text style={st.rankTagT}>#{idx + 1} · {item.finalScore}/10</Text>
                       </View>
@@ -1047,7 +1047,7 @@ export default function CommunityTab() {
         <View style={st.modalBackdrop}>
           {activeEntry && (
             <View style={[st.modalCard, { backgroundColor: c.card }]}>
-              <Image source={activeEntry.image} style={st.modalImg} contentFit="cover" />
+              <Image source={activeEntry.image} style={st.modalImg} contentFit="contain" />
               <Pressable style={st.modalClose} onPress={() => setActiveEntryId(null)}>
                 <Ionicons name="close" size={20} color="#FFF" />
               </Pressable>
@@ -1207,7 +1207,7 @@ const st = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
-  imgBox: { height: 118, backgroundColor: "#1D1D22" },
+  imgBox: { height: 126, backgroundColor: "#FFFFFF", padding: 6 },
   cardImg: { width: "100%", height: "100%" },
   rankTag: {
     position: "absolute",
@@ -1291,7 +1291,7 @@ const st = StyleSheet.create({
     padding: 12,
   },
   modalCard: { borderRadius: 20, overflow: "hidden", width: "100%", maxWidth: 520, alignSelf: "center" },
-  modalImg: { width: "100%", height: 210 },
+  modalImg: { width: "100%", height: 220, backgroundColor: "#FFFFFF" },
   modalClose: {
     position: "absolute",
     top: 12,
