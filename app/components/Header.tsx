@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useColors, useIsDark } from "../lib/theme";
 import { useStore, cartCount, toggleTheme } from "../lib/store";
+import { useLayout } from "../lib/layout";
 import { LOGO, LOGO_ASPECT } from "./banners";
 
 export default function Header({ title }: { title?: string }) {
@@ -14,6 +15,7 @@ export default function Header({ title }: { title?: string }) {
   const dark = useIsDark();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { contentW } = useLayout();
   const count = useStore(cartCount);
   const theme = useStore((s) => s.theme);
   const dockBg = dark ? "#1A1A20" : "#FFFFFF";
@@ -47,7 +49,7 @@ export default function Header({ title }: { title?: string }) {
 
   return (
     <View pointerEvents="box-none" style={[styles.outer, { top: insets.top + 8 }]}>
-      <View style={[styles.dock, { backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.sep }]}>
+      <View style={[styles.dock, { maxWidth: contentW, width: "100%", alignSelf: "center", backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.sep }]}>
         <Image source={dark ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" accessibilityLabel="NFIL3D" />
         <View style={styles.actions}>
           <Pressable

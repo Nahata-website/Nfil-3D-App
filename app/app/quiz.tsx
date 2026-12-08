@@ -263,7 +263,7 @@ export default function Quiz() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: true, title: "Filament Quiz", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 150, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 150, gap: 18, maxWidth: 720, width: "100%", alignSelf: "center" }}>
         <Image source={dark ? QUIZ.dark : QUIZ.light} style={st.banner} contentFit="cover" />
         <View style={st.track}>
           {QUESTIONS.map((_, k) => (

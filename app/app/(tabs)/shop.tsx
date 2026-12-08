@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
+import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import ProductCard, { Product } from "../../components/ProductCard";
 import { SHOP_CATS, ShopCat, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
@@ -14,6 +15,7 @@ const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
 export default function Shop() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { cols, contentW, px, gridGap } = useLayout();
   const [products, setProducts] = useState<Product[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const params = useLocalSearchParams<{ cat?: string }>();
@@ -68,14 +70,15 @@ export default function Shop() {
         <ActivityIndicator style={{ flex: 1 }} color={c.label} />
       ) : (
         <FlatList
+          key={`shop-${cols}`}
           data={list}
-          numColumns={2}
+          numColumns={cols}
           keyExtractor={(p) => p.id}
-          columnWrapperStyle={{ gap: 14, paddingHorizontal: 20 }}
-          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, rowGap: 20 }}
+          columnWrapperStyle={{ gap: gridGap, paddingHorizontal: px }}
+          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, rowGap: 20, maxWidth: contentW, width: "100%", alignSelf: "center" }}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View style={{ paddingHorizontal: 20, gap: 15, marginBottom: 6 }}>
+            <View style={{ paddingHorizontal: px, gap: 15, marginBottom: 6 }}>
               <Text style={[styles.title, { color: c.label }]}>Shop</Text>
               <View style={[styles.search, { backgroundColor: c.fill }]}>
                 <Ionicons name="search" size={18} color={c.label2} />

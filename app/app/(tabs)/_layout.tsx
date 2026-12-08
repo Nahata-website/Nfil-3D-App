@@ -5,6 +5,7 @@ import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsDark } from "../../lib/theme";
+import { useLayout } from "../../lib/layout";
 
 const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> = {
   index: { active: "home", inactive: "home-outline", label: "Home" },
@@ -18,6 +19,7 @@ const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> =
 function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
   const dark = useIsDark();
   const insets = useSafeAreaInsets();
+  const { dockMaxW } = useLayout();
   const [innerW, setInnerW] = useState(0);
   const count = state.routes.length;
   const tabW = innerW > 0 ? innerW / count : 0;
@@ -57,7 +59,7 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
       style={[st.wrap, { bottom: Math.max(insets.bottom, 12) }]}
     >
       <View
-        style={[st.dock, { backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder }]}
+        style={[st.dock, { maxWidth: dockMaxW, width: "100%", alignSelf: "center", backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder }]}
       >
         <View style={st.innerRow} onLayout={(e) => setInnerW(e.nativeEvent.layout.width)}>
           {/* Sliding circular active pill */}

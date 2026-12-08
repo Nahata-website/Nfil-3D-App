@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsDark } from "../lib/theme";
+import { useLayout } from "../lib/layout";
 
 const ITEMS = [
   { key: "index", route: "/(tabs)", active: "home", inactive: "home-outline", label: "Home" },
@@ -18,6 +19,7 @@ export default function BottomNav({ active = "learn" }: { active?: string }) {
   const dark = useIsDark();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { dockMaxW } = useLayout();
 
   const dockBg = dark ? "#1A1A20" : "#FFFFFF";
   const dockBorder = dark ? "#2C2C34" : "#E5E5EA";
@@ -30,7 +32,7 @@ export default function BottomNav({ active = "learn" }: { active?: string }) {
       <View
         style={[
           st.dock,
-          { backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder },
+          { maxWidth: dockMaxW, backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder },
         ]}
       >
         <View style={st.innerRow}>

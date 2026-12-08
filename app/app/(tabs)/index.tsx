@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
+import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import HeroCarousel from "../../components/HeroCarousel";
 import ProductCard, { Product } from "../../components/ProductCard";
@@ -83,10 +84,8 @@ export default function Home() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
-  const px = containerW < 380 ? 16 : 20;
-  const cardW = Math.min(164, Math.max(136, Math.round((containerW - px * 2 - 12) * 0.44)));
+  const { isTablet, contentW, px, tileW, gridGap } = useLayout();
+  const cardW = isTablet ? 188 : Math.min(164, Math.max(136, Math.round((contentW - px * 2 - 12) * 0.44)));
   const [selectedCat, setSelectedCat] = useState<"filament" | "printer">("filament");
   const [products, setProducts] = useState<Product[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
@@ -186,14 +185,16 @@ export default function Home() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: px, paddingBottom: 96, gap: 24 }}
+          contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: px, paddingBottom: 96, gap: 24, maxWidth: contentW, width: "100%", alignSelf: "center" }}
         >
-          <Reveal delay={0}>
-            <HeroCarousel />
-          </Reveal>
+          <View style={isTablet ? { flexDirection: "row", alignItems: "flex-start", gap: 18 } : { gap: 24 }}>
+            <Reveal delay={0}>
+              <HeroCarousel />
+            </Reveal>
 
-          <Reveal delay={70}>
-            <View style={styles.bentoRow}>
+            <View style={isTablet ? { flex: 1, minWidth: 0, gap: 16 } : { gap: 24 }}>
+              <Reveal delay={70}>
+                <View style={styles.bentoRow}>
             {/* Left Vibrant Orange-Red Plan Card with dashed inner pills */}
             <View style={[styles.bentoTall, { backgroundColor: "#FF521B" }]}>
               <View style={styles.bentoHead}>
@@ -320,6 +321,8 @@ export default function Home() {
             <GlowGoButton label="Go" />
           </Pressable>
           </Reveal>
+            </View>
+          </View>
 
           {topSelling.length > 0 && (
             <Reveal delay={210}>
@@ -447,9 +450,9 @@ export default function Home() {
 
           <Reveal delay={360}>
           <Section title="Popular filaments" onMore={() => router.push("/shop")} c={c}>
-            <View style={styles.grid}>
+            <View style={[styles.grid, { gap: gridGap, justifyContent: "flex-start" }]}>
               {filaments.map((p) => (
-                <View key={p.id} style={{ width: "48%" }}>
+                <View key={p.id} style={{ width: tileW }}>
                   <ProductCard p={p} stock={stock[p.id]} />
                 </View>
               ))}

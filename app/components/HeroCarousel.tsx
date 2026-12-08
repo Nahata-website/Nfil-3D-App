@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
+import { useLayout } from "../lib/layout";
 import { HERO, HeroKey } from "./banners";
 
 const SLIDES: { key: HeroKey; route: string; bgDark: string; bgLight: string }[] = [
@@ -18,11 +19,9 @@ export default function HeroCarousel() {
   const c = useColors();
   const dark = useStore((s) => s.theme) === "dark";
   const router = useRouter();
-  const { width, height } = useWindowDimensions();
-  const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
-  const px = containerW < 380 ? 16 : 20;
-  const W = Math.max(1, containerW - px * 2);
-  // All 4 hero banners are 1:1 square (2048x2048 / 1254x1254 / 1538x1509), so match 1:1 to avoid sidebars or cropping.
+  const { heroSize } = useLayout();
+  // All 4 hero banners are 1:1 square, so match 1:1 (scaled cleanly for Phone & iPad 9/10/11).
+  const W = Math.max(1, heroSize);
   const H = W;
   const ref = useRef<ScrollView>(null);
   const [idx, setIdx] = useState(0);

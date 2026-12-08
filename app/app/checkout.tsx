@@ -72,7 +72,7 @@ export default function Checkout() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: true, title: "Checkout", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 20, maxWidth: 720, width: "100%", alignSelf: "center" }}>
         <Section title="DELIVER TO" c={c}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
             <View style={{ flex: 1 }}>

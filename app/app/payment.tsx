@@ -190,6 +190,9 @@ export default function PaymentScreen() {
           padding: 16,
           paddingBottom: insets.bottom + 110,
           gap: 18,
+          maxWidth: 720,
+          width: "100%",
+          alignSelf: "center",
         }}
       >
         {/* Amount Summary Card */}
@@ -349,7 +352,7 @@ export default function PaymentScreen() {
         <Pressable
           onPress={triggerSwipeTap}
           onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
-          style={[st.swipeTrack, { backgroundColor: c.fill, borderColor: c.sep }]}
+          style={[st.swipeTrack, { backgroundColor: c.fill, borderColor: c.sep, maxWidth: 688, width: "100%", alignSelf: "center" }]}
         >
           <Text style={[st.swipeLabel, { color: c.label2 }]}>
             {processing ? "Confirming payment…" : `Swipe right to pay · ${inr(total)}`}

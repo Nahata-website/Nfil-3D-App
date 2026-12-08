@@ -131,7 +131,7 @@ export default function Settings() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: true, title: "App settings", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" }}>
         <Section title="ACCOUNT">
           <Row icon="person-circle-outline" color="#0A84FF" label="Edit profile" onPress={() => router.push("/edit-profile")} />
           <Row icon="location-outline" color="#30B0C7" label="Delivery address" onPress={() => router.push("/address")} />
@@ -255,7 +255,7 @@ const st = StyleSheet.create({
     justifyContent: "flex-end",
     padding: 14,
   },
-  modalCard: { borderRadius: 20, padding: 18, gap: 12 },
+  modalCard: { borderRadius: 20, padding: 18, gap: 12, width: "100%", maxWidth: 520, alignSelf: "center" },
   optRow: {
     flexDirection: "row",
     alignItems: "center",

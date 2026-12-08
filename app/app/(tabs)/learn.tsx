@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
 import { useStore } from "../../lib/store";
+import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import { QUIZ } from "../../components/banners";
 
@@ -114,6 +115,7 @@ export default function Learn() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const dark = useStore((s) => s.theme) === "dark";
+  const { isTablet, px } = useLayout();
   const [activeGuide, setActiveGuide] = useState<Guide | null>(null);
 
   return (
@@ -123,9 +125,12 @@ export default function Learn() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: insets.top + HEADER_H + 10,
-          paddingHorizontal: 18,
+          paddingHorizontal: px,
           paddingBottom: insets.bottom + 110,
           gap: 20,
+          maxWidth: isTablet ? 760 : undefined,
+          width: "100%",
+          alignSelf: "center",
         }}
       >
         <Text style={[styles.title, { color: c.label }]}>Learn</Text>
@@ -244,6 +249,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 16,
     gap: 14,
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
   },
   modalHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   stepRow: {

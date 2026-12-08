@@ -20,6 +20,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
 import { supabase } from "../../lib/supabase";
+import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import { itemKind } from "../../lib/catalog";
 
@@ -113,11 +114,11 @@ function downloadStl(model: UserModel) {
 export default function Models() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { contentW, isTablet } = useLayout();
   const [feed, setFeed] = useState<(typeof FEEDS)[number]>("For You");
   const [cat, setCat] = useState<string | null>(null);
-  const containerW = Platform.OS === "web" ? Math.min(width, 430) : width;
-  const tileW = Math.max(120, (containerW - 18 * 2 - 12) / 2);
+  const cols = contentW >= 900 ? 4 : isTablet ? 3 : 2;
+  const tileW = Math.max(120, Math.floor((contentW - 18 * 2 - (cols - 1) * 12) / cols));
   const current = CATEGORIES.find((x) => x.key === cat) ?? null;
 
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -240,7 +241,7 @@ export default function Models() {
       <Header />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, gap: 18 }}
+        contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, gap: 18, maxWidth: contentW, width: "100%", alignSelf: "center" }}
       >
         <View style={[styles.row, { paddingHorizontal: 18 }]}>
           <View style={{ flex: 1 }}>

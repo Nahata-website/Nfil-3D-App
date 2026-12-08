@@ -20,6 +20,7 @@ import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
+import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import { HERO, LOGIN_SLIDES } from "../../components/banners";
 
@@ -227,8 +228,8 @@ const TIMELINE = [
 export default function CommunityTab() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const cardW = (width - 42) / 2;
+  const { contentW, px, innerW, tileW, gridGap } = useLayout();
+  const cardW = tileW;
 
   const [subTab, setSubTab] = useState<SubTab>("Feed");
   const [selectedWeek, setSelectedWeek] = useState<0 | 1 | 2>(0);
@@ -243,7 +244,7 @@ export default function CommunityTab() {
   const [toastMsg, setToastMsg] = useState("You're in! #NFil3DPIC2026 live updates enabled");
   const [heroIdx, setHeroIdx] = useState(0);
   const bannerScrollRef = useRef<ScrollView>(null);
-  const bannerW = width - 32;
+  const bannerW = innerW;
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -407,7 +408,10 @@ export default function CommunityTab() {
         contentContainerStyle={{
           paddingTop: insets.top + HEADER_H + 10,
           paddingBottom: insets.bottom + 110,
-          paddingHorizontal: 16,
+          paddingHorizontal: px,
+          maxWidth: contentW,
+          width: "100%",
+          alignSelf: "center",
         }}
       >
         {/* Top Title + Add Interested with Celebration Animation */}
@@ -720,7 +724,7 @@ export default function CommunityTab() {
                 </View>
               </View>
 
-              <View style={st.grid}>
+              <View style={[st.grid, { gap: gridGap }]}>
                 {weeklyFiltered.map((item, idx) => (
                   <Pressable
                     key={item.id}
@@ -1286,7 +1290,7 @@ const st = StyleSheet.create({
     justifyContent: "flex-end",
     padding: 12,
   },
-  modalCard: { borderRadius: 20, overflow: "hidden" },
+  modalCard: { borderRadius: 20, overflow: "hidden", width: "100%", maxWidth: 520, alignSelf: "center" },
   modalImg: { width: "100%", height: 210 },
   modalClose: {
     position: "absolute",

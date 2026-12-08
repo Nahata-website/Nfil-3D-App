@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import { useStore, toggleTheme, hydrate } from "../../lib/store";
+import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import { GUEST } from "../../components/banners";
 
@@ -14,6 +15,7 @@ export default function Profile() {
   const router = useRouter();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { isTablet, px } = useLayout();
   const dark = useStore((s) => s.theme) === "dark";
   const cart = useStore((s) => s.cart);
   const address = useStore((s) => s.address);
@@ -89,7 +91,7 @@ export default function Profile() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Header />
       <ScrollView showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: 18, paddingBottom: 96, gap: 20 }}>
+        contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingHorizontal: px, paddingBottom: 96, gap: 20, maxWidth: isTablet ? 760 : undefined, width: "100%", alignSelf: "center" }}>
         <Text style={[s.title, { color: c.label }]}>Profile</Text>
 
         {/* User profile: photo, name and account, with a shortcut to edit */}
