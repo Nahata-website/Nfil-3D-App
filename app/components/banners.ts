@@ -13,7 +13,7 @@ export const HERO = {
     dark: require("../assets/banners/hero-imagination-dark.webp"),
   },
   printers: {
-    light: require("../assets/banners/hero-printers.png"),
+    light: require("../assets/banners/hero-printers-light.jpg"),
     dark: require("../assets/banners/hero-printers.png"),
   },
 };

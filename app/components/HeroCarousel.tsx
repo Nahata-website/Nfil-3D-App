@@ -11,7 +11,7 @@ const SLIDES: { key: HeroKey; route: string; bgDark: string; bgLight: string }[]
   { key: "ideas", route: "/shop?cat=filament", bgDark: "#0C1524", bgLight: "#F5F6F8" },
   { key: "design", route: "/shop?cat=printer", bgDark: "#101826", bgLight: "#F5F6F8" },
   { key: "imagination", route: "/shop?cat=pen", bgDark: "#121722", bgLight: "#F5F6F8" },
-  { key: "printers", route: "/shop?cat=printer", bgDark: "#1E1F23", bgLight: "#1E1F23" },
+  { key: "printers", route: "/shop?cat=printer", bgDark: "#1E1F23", bgLight: "#F5F6F8" },
 ];
 
 export default function HeroCarousel() {
