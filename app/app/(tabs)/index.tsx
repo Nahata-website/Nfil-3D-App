@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from "react-native";
+import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, Linking, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useRouter } from "expo-router";
@@ -16,6 +16,57 @@ const CATS: { label: string; icon: any; cat: string }[] = [
   { label: "Filaments", icon: "color-filter-outline", cat: "filament" },
   { label: "Printers", icon: "print-outline", cat: "printer" },
   { label: "3D Pens", icon: "brush-outline", cat: "pen" },
+];
+
+const LIVE_CARDS = [
+  {
+    key: "comp",
+    tag: "LIVE NOW",
+    title: "3D Print Competition",
+    sub: "Share your NFIL3D print & win free PLA+ spools",
+    cta: "Join challenge →",
+    bg: "#FF521B",
+    fg: "#FFFFFF",
+    subFg: "rgba(255,255,255,0.88)",
+    icon: "trophy-outline" as const,
+    route: "/(tabs)/models",
+  },
+  {
+    key: "winners",
+    tag: "WINNERS",
+    title: "Quiz & Print Winners",
+    sub: "Weekly winners announced · Score 5/5 to enter",
+    cta: "Play & win →",
+    bg: "#F7D347",
+    fg: "#141416",
+    subFg: "#2D2D32",
+    icon: "ribbon-outline" as const,
+    route: "/quiz",
+  },
+  {
+    key: "insta",
+    tag: "INSTAGRAM",
+    title: "Follow @nfil3d",
+    sub: "Daily reels, giveaways & community showcases",
+    cta: "Open Instagram →",
+    bg: "#D6409F",
+    fg: "#FFFFFF",
+    subFg: "rgba(255,255,255,0.88)",
+    icon: "logo-instagram" as const,
+    url: "https://www.instagram.com/nfil3d/",
+  },
+  {
+    key: "activity",
+    tag: "LIVE ACTIVITY",
+    title: "Print Guides & STL Drops",
+    sub: "Fresh 3D models & calibration tips updated weekly",
+    cta: "Explore now →",
+    bg: "#A6B9FF",
+    fg: "#141416",
+    subFg: "#2D2D32",
+    icon: "pulse-outline" as const,
+    route: "/(tabs)/learn",
+  },
 ];
 
 export default function Home() {
@@ -220,7 +271,52 @@ export default function Home() {
             </Reveal>
           )}
 
-          <Reveal delay={340}>
+          <Reveal delay={320}>
+            <View style={{ gap: 14 }}>
+              <View style={styles.secHd}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Text style={[styles.secTitle, { color: c.label }]}>Live &amp; Community</Text>
+                  <View style={styles.liveBadge}>
+                    <View style={styles.liveDot} />
+                    <Text style={styles.liveT}>LIVE</Text>
+                  </View>
+                </View>
+                <Pressable onPress={() => router.push("/(tabs)/models" as any)} hitSlop={8}>
+                  <Text style={{ color: c.label2, fontWeight: "600", fontSize: 14 }}>See all</Text>
+                </Pressable>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+                {LIVE_CARDS.map((item) => (
+                  <Pressable
+                    key={item.key}
+                    style={({ pressed }) => [
+                      styles.liveCard,
+                      { backgroundColor: item.bg },
+                      pressed && { transform: [{ scale: 0.97 }], opacity: 0.92 },
+                    ]}
+                    onPress={() => {
+                      if (item.url) void Linking.openURL(item.url);
+                      else if (item.route) router.push(item.route as any);
+                    }}
+                  >
+                    <View style={styles.liveTop}>
+                      <View style={styles.livePill}>
+                        <Text style={styles.livePillT}>{item.tag}</Text>
+                      </View>
+                      <Ionicons name={item.icon} size={20} color={item.fg} />
+                    </View>
+                    <View style={{ gap: 4 }}>
+                      <Text style={[styles.liveTitle, { color: item.fg }]}>{item.title}</Text>
+                      <Text numberOfLines={2} style={[styles.liveSub, { color: item.subFg }]}>{item.sub}</Text>
+                    </View>
+                    <Text style={[styles.liveCta, { color: item.fg }]}>{item.cta}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </Reveal>
+
+          <Reveal delay={360}>
           <Section title="Popular filaments" onMore={() => router.push("/shop")} c={c}>
             <View style={styles.grid}>
               {filaments.map((p) => (
@@ -303,5 +399,20 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   ringBadgeT: { fontSize: 12, fontWeight: "800", color: "#111114" },
+  liveBadge: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "rgba(255,82,27,0.14)", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3,
+  },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FF521B" },
+  liveT: { fontSize: 10, fontWeight: "800", color: "#FF521B", letterSpacing: 0.5 },
+  liveCard: {
+    width: 242, borderRadius: 24, padding: 16, justifyContent: "space-between", minHeight: 152,
+  },
+  liveTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  livePill: { backgroundColor: "rgba(255,255,255,0.68)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  livePillT: { fontSize: 10, fontWeight: "800", color: "#141416", letterSpacing: 0.4 },
+  liveTitle: { fontSize: 17, fontWeight: "700", letterSpacing: -0.3 },
+  liveSub: { fontSize: 12, lineHeight: 17, fontWeight: "500" },
+  liveCta: { fontSize: 12.5, fontWeight: "700", marginTop: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 18 },
 });
