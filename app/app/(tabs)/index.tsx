@@ -207,7 +207,7 @@ export default function Home() {
                 </Pressable>
               </View>
 
-              <View style={{ gap: 10 }}>
+              <View style={{ gap: 7 }}>
                 <Pressable
                   style={({ pressed }) => [
                     styles.dashedPill,
@@ -220,12 +220,9 @@ export default function Home() {
                   }}
                 >
                   <View style={selectedCat === "filament" ? styles.checkDot : styles.ringDot}>
-                    {selectedCat === "filament" && <Ionicons name="checkmark" size={13} color="#FF521B" />}
+                    {selectedCat === "filament" && <Ionicons name="checkmark" size={12} color="#FF521B" />}
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.dashedTitle}>Filaments</Text>
-                    <Text style={styles.dashedSub}>PLA+ · PETG · TPU</Text>
-                  </View>
+                  <Text style={styles.dashedTitle}>Filaments</Text>
                 </Pressable>
 
                 <Pressable
@@ -240,22 +237,16 @@ export default function Home() {
                   }}
                 >
                   <View style={selectedCat === "printer" ? styles.checkDot : styles.ringDot}>
-                    {selectedCat === "printer" && <Ionicons name="checkmark" size={13} color="#FF521B" />}
+                    {selectedCat === "printer" && <Ionicons name="checkmark" size={12} color="#FF521B" />}
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.dashedTitle}>3D Printers</Text>
-                    <Text style={styles.dashedSub}>N1 · N2 · Mini-N</Text>
-                  </View>
+                  <Text style={styles.dashedTitle}>3D Printers</Text>
                 </Pressable>
               </View>
             </View>
 
             {/* Right Periwinkle-Lavender Action Card with interactive Start pill */}
             <View style={[styles.bentoTall, { backgroundColor: "#A6B9FF" }]}>
-              <View style={{ gap: 6 }}>
-                <Text style={styles.periEyebrow}>NFIL3D · Starter Kits</Text>
-                <Text style={styles.periTitle}>{"Explore 3D\nPens & Free\nSTL Models"}</Text>
-              </View>
+              <Text style={styles.periTitle}>{"3D Pens &\nSTL Models"}</Text>
 
               <Pressable
                 accessibilityRole="button"
@@ -490,35 +481,33 @@ const styles = StyleSheet.create({
   secHd: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   secTitle: { fontSize: 21, fontWeight: "700", letterSpacing: -0.4 },
   bentoRow: { flexDirection: "row", gap: 12 },
-  bentoTall: { flex: 1, borderRadius: 28, padding: 16, justifyContent: "space-between", minHeight: 224 },
+  bentoTall: { flex: 1, borderRadius: 24, padding: 13, justifyContent: "space-between", minHeight: 154, gap: 10 },
   bentoHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  bentoPlanTitle: { fontSize: 18, fontWeight: "700", lineHeight: 22, color: "#FFFFFF", letterSpacing: -0.3 },
+  bentoPlanTitle: { fontSize: 17, fontWeight: "700", lineHeight: 20, color: "#FFFFFF", letterSpacing: -0.3 },
   bentoIconCircle: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.22)",
+    width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.22)",
     alignItems: "center", justifyContent: "center",
   },
   dashedPill: {
-    flexDirection: "row", alignItems: "center", gap: 9,
+    flexDirection: "row", alignItems: "center", gap: 8,
     borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.5)",
-    backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 9,
+    backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 16, paddingHorizontal: 10, paddingVertical: 7,
   },
   dashedPillOn: {
     borderStyle: "solid",
     borderColor: "#FFFFFF",
     backgroundColor: "rgba(255,255,255,0.24)",
   },
-  checkDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  ringDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)" },
+  checkDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  ringDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)" },
   dashedTitle: { fontSize: 12.5, fontWeight: "700", color: "#FFFFFF" },
-  dashedSub: { fontSize: 10.5, color: "rgba(255,255,255,0.85)" },
-  periEyebrow: { fontSize: 11, fontWeight: "600", color: "#1C1C24", opacity: 0.75 },
-  periTitle: { fontSize: 20, fontWeight: "700", lineHeight: 24, letterSpacing: -0.5, color: "#111114" },
+  periTitle: { fontSize: 19, fontWeight: "700", lineHeight: 23, letterSpacing: -0.4, color: "#111114" },
   startPill: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    backgroundColor: "#FFFFFF", borderRadius: 999, height: 50, paddingLeft: 18, paddingRight: 5,
+    backgroundColor: "#FFFFFF", borderRadius: 999, height: 42, paddingLeft: 16, paddingRight: 4,
   },
-  startText: { fontSize: 14, fontWeight: "700", color: "#111114" },
-  startCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#111114", alignItems: "center", justifyContent: "center" },
+  startText: { fontSize: 13.5, fontWeight: "700", color: "#111114" },
+  startCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#111114", alignItems: "center", justifyContent: "center" },
   progressCard: {
     flexDirection: "row", alignItems: "center", gap: 14,
     backgroundColor: "#FFFFFF", borderRadius: 28, padding: 14, borderWidth: StyleSheet.hairlineWidth,
