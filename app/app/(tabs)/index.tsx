@@ -22,14 +22,14 @@ const LIVE_CARDS = [
   {
     key: "comp",
     tag: "LIVE NOW",
-    title: "3D Print Competition",
-    sub: "Share your NFIL3D print & win free PLA+ spools",
+    title: "Print India Challenge",
+    sub: "₹1,10,100 prizes · #NFil3DPIC2026 · 50% Judges + 50% Vote",
     cta: "Join challenge →",
     bg: "#FF521B",
     fg: "#FFFFFF",
     subFg: "rgba(255,255,255,0.88)",
     icon: "trophy-outline" as const,
-    route: "/(tabs)/models",
+    route: "/(tabs)/community",
   },
   {
     key: "winners",

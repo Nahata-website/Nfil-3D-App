@@ -10,6 +10,7 @@ const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> =
   index: { active: "home", inactive: "home-outline", label: "Home" },
   shop: { active: "grid", inactive: "grid-outline", label: "Shop" },
   models: { active: "cube", inactive: "cube-outline", label: "Models" },
+  community: { active: "trophy", inactive: "trophy-outline", label: "Community" },
   learn: { active: "book", inactive: "book-outline", label: "Learn" },
   profile: { active: "person", inactive: "person-outline", label: "Profile" },
 };
@@ -114,6 +115,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="shop" options={{ title: "Shop" }} />
       <Tabs.Screen name="models" options={{ title: "Models" }} />
+      <Tabs.Screen name="community" options={{ title: "Community" }} />
       <Tabs.Screen name="learn" options={{ title: "Learn" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
     </Tabs>
