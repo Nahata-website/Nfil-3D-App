@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Circle, Path, Rect, Text as SvgText } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { inr } from "../lib/supabase";
 import { useColors } from "../lib/theme";
@@ -19,11 +20,74 @@ import { clearCart } from "../lib/store";
 import { startPayU } from "../lib/checkout";
 
 const UPI_APPS = [
-  { key: "gpay", label: "GPay", icon: "logo-google" as const },
-  { key: "phonepe", label: "PhonePe", icon: "phone-portrait-outline" as const },
-  { key: "paytm", label: "Paytm", icon: "wallet-outline" as const },
-  { key: "bhim", label: "BHIM", icon: "qr-code-outline" as const },
+  { key: "gpay", label: "GPay" },
+  { key: "phonepe", label: "PhonePe" },
+  { key: "paytm", label: "Paytm" },
+  { key: "bhim", label: "BHIM" },
 ];
+
+function UpiBrandLogo({ app }: { app: string }) {
+  if (app === "gpay") {
+    return (
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M21.6 12.23c0-.7-.06-1.4-.19-2.06H12v3.9h5.38a4.6 4.6 0 0 1-1.99 3.02v2.5h3.22c1.89-1.74 2.99-4.3 2.99-7.36Z"
+          fill="#4285F4"
+        />
+        <Path
+          d="M12 22c2.7 0 4.96-.9 6.61-2.42l-3.22-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.07v2.58A9.99 9.99 0 0 0 12 22Z"
+          fill="#34A853"
+        />
+        <Path
+          d="M6.4 13.92A6 6 0 0 1 6.08 12c0-.67.12-1.31.32-1.92V7.5H3.07A9.99 9.99 0 0 0 2 12c0 1.61.39 3.14 1.07 4.5l3.33-2.58Z"
+          fill="#FBBC05"
+        />
+        <Path
+          d="M12 5.96c1.47 0 2.79.5 3.83 1.5l2.87-2.87C16.95 2.97 14.7 2 12 2a9.99 9.99 0 0 0-8.93 5.5l3.33 2.58c.79-2.36 3-4.12 5.6-4.12Z"
+          fill="#EA4335"
+        />
+      </Svg>
+    );
+  }
+  if (app === "phonepe") {
+    return (
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+        <Circle cx={12} cy={12} r={11} fill="#5F259F" />
+        <SvgText
+          x={12}
+          y={16.5}
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize={13}
+          fontWeight="bold"
+        >
+          पे
+        </SvgText>
+      </Svg>
+    );
+  }
+  if (app === "paytm") {
+    return (
+      <Svg width={28} height={24} viewBox="0 0 28 24" fill="none">
+        <Rect x={1} y={3} width={26} height={18} rx={5} fill="#002970" />
+        <Rect x={14} y={3} width={13} height={18} rx={4} fill="#00BAF2" />
+        <SvgText x={7.5} y={15} textAnchor="middle" fill="#FFFFFF" fontSize={7.5} fontWeight="bold">
+          Pay
+        </SvgText>
+        <SvgText x={20.5} y={15} textAnchor="middle" fill="#FFFFFF" fontSize={7.5} fontWeight="bold">
+          tm
+        </SvgText>
+      </Svg>
+    );
+  }
+  // BHIM
+  return (
+    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+      <Path d="M6 4L14 12L6 20V4Z" fill="#F47920" />
+      <Path d="M11 4L19 12L11 20V4Z" fill="#008C45" />
+    </Svg>
+  );
+}
 
 export default function PaymentScreen() {
   const router = useRouter();
@@ -153,7 +217,7 @@ export default function PaymentScreen() {
                       },
                     ]}
                   >
-                    <Ionicons name={app.icon} size={18} color={c.label} />
+                    <UpiBrandLogo app={app.key} />
                     <Text style={{ color: c.label, fontSize: 12, fontWeight: "700" }}>{app.label}</Text>
                   </Pressable>
                 );
