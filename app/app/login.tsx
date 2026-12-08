@@ -24,7 +24,7 @@ const AUTH_SLIDES = [
     tag: "NEW UPDATES",
     title: "Print India Challenge & N2 Drops",
     sub: "Weekly Top 10 winners & ₹1,10,100 prizes",
-    image: HERO.printers.dark,
+    image: require("../assets/banners/login-printers-studio.jpg"),
   },
   {
     key: "benefits",
@@ -38,7 +38,7 @@ const AUTH_SLIDES = [
     tag: "EXPLORE NFIL3D",
     title: "Filaments, 3D Pens & STL Files",
     sub: "111+ materials & free community models",
-    image: LOGIN_SLIDES[2].image,
+    image: require("../assets/banners/login-pens-studio.jpg"),
   },
 ];
 
