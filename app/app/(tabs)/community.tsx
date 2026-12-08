@@ -1,4 +1,4 @@
-// Community: N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026) — Registration, Live Updates, Weekly Top 10, 50/50 Leaderboard & Rules.
+// Community: N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026) — Visual photo cards, click-to-expand accordions & detail modal.
 import { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -10,14 +10,18 @@ import {
   Alert,
   Linking,
   Share,
+  Modal,
+  useWindowDimensions,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "../../lib/theme";
 import Header, { HEADER_H } from "../../components/Header";
+import { HERO, LOGIN_SLIDES } from "../../components/banners";
 
-type SubTab = "Live Feed" | "Register" | "Leaderboard" | "Rules & Judges";
+type SubTab = "Feed" | "Register" | "Leaderboard" | "Rules";
 
 type EntryItem = {
   id: string;
@@ -26,11 +30,11 @@ type EntryItem = {
   handle: string;
   city: string;
   material: string;
-  week: 1 | 2 | 3 | 4;
-  judgesRank: number; // 1..10 (10..1 pts)
+  week: 1 | 2;
+  judgesRank: number;
   likes: number;
   liked?: boolean;
-  isWeeklyTop10?: boolean;
+  image: any;
   tag: string;
 };
 
@@ -52,11 +56,10 @@ type RegistrationData = {
     shareStory: boolean;
     tagBrands: boolean;
   };
-  registeredAt?: string;
 };
 
 const STORAGE_REG = "nfil3d_pic2026_reg_v1";
-const STORAGE_ENTRIES = "nfil3d_pic2026_entries_v1";
+const STORAGE_LIKES = "nfil3d_pic2026_likes_v2";
 
 const DEFAULT_REG: RegistrationData = {
   registered: false,
@@ -81,7 +84,7 @@ const DEFAULT_REG: RegistrationData = {
 const INITIAL_ENTRIES: EntryItem[] = [
   {
     id: "e1",
-    title: "Articulated Bharatanatyam Automaton",
+    title: "Bharatanatyam Automaton",
     creator: "Aarav Mehta",
     handle: "@aarav.prints",
     city: "Mumbai",
@@ -89,25 +92,25 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 2,
     judgesRank: 1,
     likes: 418,
-    isWeeklyTop10: true,
-    tag: "Week 2 #1",
+    image: HERO.ideas.light,
+    tag: "Wk 2 #1",
   },
   {
     id: "e2",
-    title: "Modular ISRO Launchpad Diorama",
-    creator: "Team SkyForge (4)",
+    title: "ISRO Launchpad Diorama",
+    creator: "Team SkyForge",
     handle: "@skyforge_3d",
     city: "Bengaluru",
-    material: "Matte PLA+ White & Orange",
+    material: "Matte PLA+ White",
     week: 2,
     judgesRank: 2,
     likes: 389,
-    isWeeklyTop10: true,
-    tag: "Week 2 Top 10",
+    image: LOGIN_SLIDES[1].image,
+    tag: "Wk 2 Top 10",
   },
   {
     id: "e3",
-    title: "Kinetic Lotus Desk Lamp",
+    title: "Kinetic Lotus Lamp",
     creator: "Riya Verma",
     handle: "@riya.makes",
     city: "Pune",
@@ -115,12 +118,12 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 1,
     judgesRank: 3,
     likes: 342,
-    isWeeklyTop10: true,
-    tag: "Week 1 Winner",
+    image: HERO.design.light,
+    tag: "Wk 1 Winner",
   },
   {
     id: "e4",
-    title: "Monocoque RC Drone Frame",
+    title: "Monocoque RC Drone",
     creator: "Kabir Singh",
     handle: "@kabir_fpv",
     city: "Delhi",
@@ -128,12 +131,12 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 1,
     judgesRank: 4,
     likes: 295,
-    isWeeklyTop10: true,
-    tag: "Week 1 Top 10",
+    image: HERO.imagination.light,
+    tag: "Wk 1 Top 10",
   },
   {
     id: "e5",
-    title: "Flexible Parametric Running Sole",
+    title: "Parametric Running Sole",
     creator: "Neha Kulkarni",
     handle: "@neha.cad",
     city: "Hyderabad",
@@ -141,39 +144,45 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 2,
     judgesRank: 5,
     likes: 251,
-    isWeeklyTop10: true,
-    tag: "Week 2 Top 10",
+    image: LOGIN_SLIDES[0].image,
+    tag: "Wk 2 Top 10",
+  },
+  {
+    id: "e6",
+    title: "3D Pen Architectural Dome",
+    creator: "Rohan Das",
+    handle: "@rohan_3dpen",
+    city: "Kolkata",
+    material: "N-Fil3D PLA+ Neon",
+    week: 1,
+    judgesRank: 6,
+    likes: 214,
+    image: LOGIN_SLIDES[2].image,
+    tag: "Wk 1 Top 10",
   },
 ];
 
 const LIVE_UPDATES = [
   {
     id: "u1",
-    time: "Just now",
     badge: "WEEK 2 TOP 10",
-    badgeBg: "#FF521B",
-    text: "Panel shortlisted 10 finalists for Week 2! Audience voting (50% weight) is live.",
+    color: "#FF521B",
+    title: "10 finalists shortlisted — Vote now",
+    detail: "Panel shortlisted 10 prints for Week 2. Your Instagram & app likes count for 50% of the final score.",
   },
   {
     id: "u2",
-    time: "18m ago",
     badge: "ENGAGEMENT",
-    badgeBg: "#D6409F",
-    text: "5 daily story-share rewards (₹1,000 each) + ₹5,100 Top Engagement prize active on Instagram.",
+    color: "#D6409F",
+    title: "₹5,100 + 5×₹1,000 story rewards active",
+    detail: "Follow @nfil3d, comment, tag 5 friends, and repost to your story with @nfil3d & @anthropicai.",
   },
   {
     id: "u3",
-    time: "1h ago",
-    badge: "NEW ENTRY",
-    badgeBg: "#1F9D55",
-    text: "@skyforge_3d (Bengaluru) submitted 'Modular ISRO Launchpad Diorama' with N-Fil3D spool proof.",
-  },
-  {
-    id: "u4",
-    time: "3h ago",
-    badge: "ANNOUNCEMENT",
-    badgeBg: "#3B82F6",
-    text: "342+ makers registered across India toward the 1,000-entry goal for July 1–31.",
+    badge: "MILESTONE",
+    color: "#10B981",
+    title: "342+ entries toward 1,000 goal",
+    detail: "Individual & group entries open 1–31 July. Show your N-Fil3D spool in every reel or carousel.",
   },
 ];
 
@@ -181,8 +190,8 @@ const JUDGES = [
   { name: "Karan Sethi", role: "Lead Design & Maker Judge" },
   { name: "Shraddha Mamidala", role: "Creative & Product Jury" },
   { name: "Prof. of Design", role: "Industrial & Academic Panel" },
-  { name: "Architect (Ar.)", role: "Form, Structure & Aesthetics" },
-  { name: "Automotive Designer", role: "Surface & Engineering Detail" },
+  { name: "Architect (Ar.)", role: "Form & Structure" },
+  { name: "Automotive Designer", role: "Engineering & Finish" },
 ];
 
 const RUBRIC = [
@@ -193,20 +202,27 @@ const RUBRIC = [
 ];
 
 const TIMELINE = [
-  { date: "May 1 – 15", title: "Bulk Announcement & Infra Setup" },
-  { date: "May 15 – Jun 30", title: "Ads, Colleges & Makerspaces Outreach" },
-  { date: "Jul 1 – Jul 31", title: "1-Month Competition + Weekly Top 10" },
-  { date: "Aug 15", title: "Grand Winner & 7 Prize Winners Announced" },
-  { date: "Aug 30", title: "₹1,10,100 Prize Pool Payouts Completed" },
+  { date: "May 1 – Jun 30", title: "Promo, Makerspaces & Registrations" },
+  { date: "Jul 1 – Jul 31", title: "Challenge Month + Weekly Top 10" },
+  { date: "Aug 15", title: "Grand Winner & 7 Prizes Announced" },
+  { date: "Aug 30", title: "₹1,10,100 Prize Payouts" },
 ];
 
 export default function CommunityTab() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const [subTab, setSubTab] = useState<SubTab>("Live Feed");
-  const [selectedWeek, setSelectedWeek] = useState<0 | 1 | 2>(0); // 0 = All weeks
+  const { width } = useWindowDimensions();
+  const cardW = (width - 42) / 2;
+
+  const [subTab, setSubTab] = useState<SubTab>("Feed");
+  const [selectedWeek, setSelectedWeek] = useState<0 | 1 | 2>(0);
   const [entries, setEntries] = useState<EntryItem[]>(INITIAL_ENTRIES);
   const [reg, setReg] = useState<RegistrationData>(DEFAULT_REG);
+
+  const [expandedUpdate, setExpandedUpdate] = useState<string | null>(null);
+  const [expandedRule, setExpandedRule] = useState<string | null>("rubric");
+  const [tasksOpen, setTasksOpen] = useState(true);
+  const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_REG)
@@ -214,9 +230,14 @@ export default function CommunityTab() {
         if (raw) setReg({ ...DEFAULT_REG, ...JSON.parse(raw) });
       })
       .catch(() => {});
-    AsyncStorage.getItem(STORAGE_ENTRIES)
+    AsyncStorage.getItem(STORAGE_LIKES)
       .then((raw) => {
-        if (raw) setEntries(JSON.parse(raw));
+        if (raw) {
+          const likedMap: Record<string, boolean> = JSON.parse(raw);
+          setEntries((prev) =>
+            prev.map((e) => (likedMap[e.id] ? { ...e, liked: true, likes: e.likes + 1 } : e))
+          );
+        }
       })
       .catch(() => {});
   }, []);
@@ -226,31 +247,28 @@ export default function CommunityTab() {
     AsyncStorage.setItem(STORAGE_REG, JSON.stringify(next)).catch(() => {});
   };
 
-  const toggleInterested = () => {
-    const next = { ...reg, interested: !reg.interested };
-    saveReg(next);
-  };
-
   const toggleTask = (key: keyof RegistrationData["tasks"]) => {
-    saveReg({
-      ...reg,
-      tasks: { ...reg.tasks, [key]: !reg.tasks[key] },
-    });
+    saveReg({ ...reg, tasks: { ...reg.tasks, [key]: !reg.tasks[key] } });
   };
 
   const completedTasks = Object.values(reg.tasks).filter(Boolean).length;
 
-  const toggleLikeEntry = (id: string) => {
-    const next = entries.map((e) =>
-      e.id === id
-        ? { ...e, liked: !e.liked, likes: e.liked ? Math.max(0, e.likes - 1) : e.likes + 1 }
-        : e
-    );
-    setEntries(next);
-    AsyncStorage.setItem(STORAGE_ENTRIES, JSON.stringify(next)).catch(() => {});
+  const toggleLike = (id: string) => {
+    setEntries((prev) => {
+      const next = prev.map((e) =>
+        e.id === id
+          ? { ...e, liked: !e.liked, likes: e.liked ? Math.max(0, e.likes - 1) : e.likes + 1 }
+          : e
+      );
+      const map: Record<string, boolean> = {};
+      next.forEach((e) => {
+        if (e.liked) map[e.id] = true;
+      });
+      AsyncStorage.setItem(STORAGE_LIKES, JSON.stringify(map)).catch(() => {});
+      return next;
+    });
   };
 
-  // Compute 50% Judges + 50% Audience Likes 10-point score
   const rankedEntries = useMemo(() => {
     const byLikes = [...entries].sort((a, b) => b.likes - a.likes);
     return entries
@@ -268,58 +286,24 @@ export default function CommunityTab() {
     (e) => selectedWeek === 0 || e.week === selectedWeek
   );
 
+  const activeEntry = rankedEntries.find((e) => e.id === activeEntryId) ?? null;
+
   const handleSubmitRegistration = () => {
     if (!reg.name.trim() || !reg.instagram.trim() || !reg.orderId.trim()) {
-      Alert.alert(
-        "Details Required",
-        "Please enter your Name / Team Lead, Instagram handle, and N-Fil3D Order ID or Spool Invoice proof."
-      );
+      Alert.alert("Required", "Enter Name, Instagram @handle, and N-Fil3D Order ID.");
       return;
     }
     const handle = reg.instagram.startsWith("@") ? reg.instagram.trim() : `@${reg.instagram.trim()}`;
-    const updated: RegistrationData = {
-      ...reg,
-      instagram: handle,
-      registered: true,
-      interested: true,
-      registeredAt: new Date().toLocaleDateString(),
-    };
-    saveReg(updated);
-
-    // Add user's entry to live leaderboard if not already added
-    const userEntryId = "user-pic-entry";
-    if (!entries.some((e) => e.id === userEntryId)) {
-      const newEntry: EntryItem = {
-        id: userEntryId,
-        title: `${reg.material} Challenge Entry`,
-        creator: reg.entryType === "Group" ? `${reg.name.trim()} (${reg.groupSize})` : reg.name.trim(),
-        handle,
-        city: reg.city.trim() || "India",
-        material: reg.material.trim() || "HS PLA+",
-        week: 2,
-        judgesRank: 6,
-        likes: 1,
-        liked: true,
-        isWeeklyTop10: true,
-        tag: "Registered",
-      };
-      const nextEntries = [newEntry, ...entries];
-      setEntries(nextEntries);
-      AsyncStorage.setItem(STORAGE_ENTRIES, JSON.stringify(nextEntries)).catch(() => {});
-    }
-
-    Alert.alert(
-      "Registered for #NFil3DPIC2026!",
-      "Your registration & N-Fil3D spool proof are saved. Complete all 5 Instagram engagement tasks to maximize your 50% Audience Score!"
-    );
-    setSubTab("Live Feed");
+    saveReg({ ...reg, instagram: handle, registered: true, interested: true });
+    Alert.alert("Registered!", "Saved for #NFil3DPIC2026.");
+    setSubTab("Feed");
   };
 
   const shareChallenge = async () => {
     try {
       await Share.share({
         message:
-          "Join the N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026)! ₹1,10,100 prize pool (₹1,00,000 Grand Prize). Print with N-Fil3D filament, tag @nfil3d & @anthropicai, and register on nfil3d.com!",
+          "Join N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026) · ₹1,10,100 prizes! Tag @nfil3d & @anthropicai.",
       });
       if (!reg.tasks.shareStory) toggleTask("shareStory");
     } catch {}
@@ -336,16 +320,14 @@ export default function CommunityTab() {
           paddingHorizontal: 16,
         }}
       >
-        {/* Page Heading */}
+        {/* Top Title + Add Interested */}
         <View style={st.topRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[st.pageTitle, { color: c.label }]}>Community &amp; Challenge</Text>
-            <Text style={{ color: c.label2, fontSize: 12.5 }}>
-              #NFil3DPIC2026 · Live updates, weekly winners &amp; voting
-            </Text>
+            <Text style={[st.pageTitle, { color: c.label }]}>Community</Text>
+            <Text style={{ color: c.label2, fontSize: 12 }}>#NFil3DPIC2026 · 1–31 July</Text>
           </View>
           <Pressable
-            onPress={toggleInterested}
+            onPress={() => saveReg({ ...reg, interested: !reg.interested })}
             style={[
               st.interestBtn,
               {
@@ -356,68 +338,65 @@ export default function CommunityTab() {
           >
             <Ionicons
               name={reg.interested ? "checkmark-circle" : "star-outline"}
-              size={15}
+              size={14}
               color={reg.interested ? "#FFF" : c.label}
             />
             <Text style={{ color: reg.interested ? "#FFF" : c.label, fontSize: 12, fontWeight: "700" }}>
-              {reg.interested ? "Interested ✓" : "Add Interested"}
+              {reg.interested ? "Interested" : "Add Interested"}
             </Text>
           </Pressable>
         </View>
 
-        {/* Hero PIC 2026 Banner */}
+        {/* Visual Hero Banner with Image */}
         <View style={st.heroCard}>
-          <View style={st.heroTop}>
-            <View style={st.livePill}>
-              <View style={st.liveDot} />
-              <Text style={st.livePillT}>1–31 JULY · 1-MONTH CHALLENGE</Text>
+          <Image source={HERO.printers.dark} style={st.heroImg} contentFit="cover" />
+          <View style={st.heroOverlay} />
+          <View style={st.heroContent}>
+            <View style={st.rowBetween}>
+              <View style={st.livePill}>
+                <View style={st.liveDot} />
+                <Text style={st.livePillT}>₹1,10,100 PRIZE POOL</Text>
+              </View>
+              <Text style={st.hashT}>7 WINNERS</Text>
             </View>
-            <Text style={st.hashT}>#NFil3DPIC2026</Text>
-          </View>
 
-          <Text style={st.heroTitle}>N-Fil3D Print India Challenge</Text>
-          <Text style={st.heroSub}>
-            India-wide Instagram &amp; maker challenge. 50% Expert Panel + 50% Audience Vote · Target 1,000+ entries.
-          </Text>
+            <Text style={st.heroTitle}>Print India Challenge 2026</Text>
 
-          <View style={st.prizeRow}>
-            <View style={st.prizeBox}>
-              <Text style={st.prizeVal}>₹1,00,000</Text>
-              <Text style={st.prizeLbl}>1 Grand Winner</Text>
+            <View style={st.prizeRow}>
+              <View style={st.prizeChip}>
+                <Text style={st.prizeVal}>₹1,00,000</Text>
+                <Text style={st.prizeLbl}>Grand</Text>
+              </View>
+              <View style={st.prizeChip}>
+                <Text style={st.prizeVal}>₹5,100</Text>
+                <Text style={st.prizeLbl}>Top Engage</Text>
+              </View>
+              <View style={st.prizeChip}>
+                <Text style={st.prizeVal}>5×₹1,000</Text>
+                <Text style={st.prizeLbl}>Share</Text>
+              </View>
             </View>
-            <View style={st.prizeBox}>
-              <Text style={st.prizeVal}>₹5,100</Text>
-              <Text style={st.prizeLbl}>Top Engagement</Text>
-            </View>
-            <View style={st.prizeBox}>
-              <Text style={st.prizeVal}>5 × ₹1,000</Text>
-              <Text style={st.prizeLbl}>Share &amp; Story</Text>
-            </View>
-          </View>
 
-          <View style={st.heroActions}>
-            <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
-              <Text style={st.heroPrimaryT}>
-                {reg.registered ? "My Entry Pass ✓" : "Register Now"}
-              </Text>
-            </Pressable>
-            <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
-              <Ionicons name="share-social-outline" size={15} color="#FFF" />
-              <Text style={st.heroSecT}>Share</Text>
-            </Pressable>
-            <Pressable
-              style={st.heroSecBtn}
-              onPress={() => Linking.openURL("https://www.instagram.com/nfil3d/")}
-            >
-              <Ionicons name="logo-instagram" size={15} color="#FFF" />
-              <Text style={st.heroSecT}>@nfil3d</Text>
-            </Pressable>
+            <View style={st.heroActions}>
+              <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
+                <Text style={st.heroPrimaryT}>{reg.registered ? "My Pass ✓" : "Register"}</Text>
+              </Pressable>
+              <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
+                <Ionicons name="share-social-outline" size={15} color="#FFF" />
+              </Pressable>
+              <Pressable
+                style={st.heroSecBtn}
+                onPress={() => Linking.openURL("https://www.instagram.com/nfil3d/")}
+              >
+                <Ionicons name="logo-instagram" size={15} color="#FFF" />
+              </Pressable>
+            </View>
           </View>
         </View>
 
-        {/* Sub-tab Switcher */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.subTabRow}>
-          {(["Live Feed", "Register", "Leaderboard", "Rules & Judges"] as SubTab[]).map((t) => {
+        {/* Sub-tabs (High contrast in both light & dark modes) */}
+        <View style={st.subTabRow}>
+          {(["Feed", "Register", "Leaderboard", "Rules"] as SubTab[]).map((t) => {
             const active = subTab === t;
             return (
               <Pressable
@@ -426,63 +405,58 @@ export default function CommunityTab() {
                 style={[
                   st.subTabPill,
                   {
-                    backgroundColor: active ? c.ink : c.card,
-                    borderColor: active ? c.ink : c.border,
+                    backgroundColor: active ? "#F7D347" : c.card,
+                    borderColor: active ? "#F7D347" : c.border,
                   },
                 ]}
               >
-                <Text style={{ color: active ? c.onInk : c.label2, fontSize: 12.5, fontWeight: "700" }}>
+                <Text style={{ color: active ? "#141418" : c.label2, fontSize: 12.5, fontWeight: "700" }}>
                   {t}
                 </Text>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
-        {/* TAB 1: LIVE FEED & WEEKLY WINNERS */}
-        {subTab === "Live Feed" && (
+        {/* TAB 1: VISUAL FEED (Expandable Updates + Photo Grid) */}
+        {subTab === "Feed" && (
           <View style={{ gap: 16 }}>
-            {/* Engagement Checklist Quick Progress */}
-            <Pressable
-              onPress={() => setSubTab("Register")}
-              style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}
-            >
-              <View style={st.rowBetween}>
-                <Text style={[st.secTitle, { color: c.label }]}>
-                  Your Challenge Checklist ({completedTasks}/5)
-                </Text>
-                <Text style={{ color: "#FF521B", fontSize: 12, fontWeight: "700" }}>
-                  {reg.registered ? "Registered ✓" : "Complete →"}
-                </Text>
-              </View>
-              <View style={[st.progTrack, { backgroundColor: c.surface2 }]}>
-                <View style={[st.progFill, { width: `${(completedTasks / 5) * 100}%` }]} />
-              </View>
-              <Text style={{ color: c.label2, fontSize: 12 }}>
-                Follow @nfil3d · Like &amp; comment · Tag 5 friends · Repost to story · Tag @nfil3d &amp; @anthropicai
-              </Text>
-            </Pressable>
-
-            {/* Live Updates Ticker */}
-            <View style={{ gap: 10 }}>
-              <Text style={[st.secTitle, { color: c.label }]}>Live Competition Updates</Text>
-              {LIVE_UPDATES.map((u) => (
-                <View key={u.id} style={[st.updateRow, { backgroundColor: c.card, borderColor: c.border }]}>
-                  <View style={st.rowBetween}>
-                    <View style={[st.badge, { backgroundColor: u.badgeBg }]}>
-                      <Text style={st.badgeT}>{u.badge}</Text>
+            {/* Compact Expandable Live Updates */}
+            <View style={{ gap: 8 }}>
+              <Text style={[st.secTitle, { color: c.label }]}>Live Updates (tap to expand)</Text>
+              {LIVE_UPDATES.map((u) => {
+                const open = expandedUpdate === u.id;
+                return (
+                  <Pressable
+                    key={u.id}
+                    onPress={() => setExpandedUpdate(open ? null : u.id)}
+                    style={[st.updateRow, { backgroundColor: c.card, borderColor: c.border }]}
+                  >
+                    <View style={st.rowBetween}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                        <View style={[st.badge, { backgroundColor: u.color }]}>
+                          <Text style={st.badgeT}>{u.badge}</Text>
+                        </View>
+                        <Text style={{ color: c.label, fontSize: 13, fontWeight: "700", flex: 1 }} numberOfLines={1}>
+                          {u.title}
+                        </Text>
+                      </View>
+                      <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={c.label2} />
                     </View>
-                    <Text style={{ color: c.label3, fontSize: 11 }}>{u.time}</Text>
-                  </View>
-                  <Text style={{ color: c.label, fontSize: 13, lineHeight: 18 }}>{u.text}</Text>
-                </View>
-              ))}
+                    {open && (
+                      <Text style={{ color: c.label2, fontSize: 12.5, lineHeight: 18, marginTop: 4 }}>
+                        {u.detail}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
             </View>
 
-            {/* Weekly Winners Announcement */}
+            {/* Weekly Top 10 Photo Grid */}
             <View style={{ gap: 10 }}>
               <View style={st.rowBetween}>
-                <Text style={[st.secTitle, { color: c.label }]}>Weekly Top 10 &amp; Winners</Text>
+                <Text style={[st.secTitle, { color: c.label }]}>Weekly Top 10</Text>
                 <View style={{ flexDirection: "row", gap: 6 }}>
                   {([0, 1, 2] as const).map((w) => (
                     <Pressable
@@ -490,9 +464,7 @@ export default function CommunityTab() {
                       onPress={() => setSelectedWeek(w)}
                       style={[
                         st.wkPill,
-                        {
-                          backgroundColor: selectedWeek === w ? "#F7D347" : c.surface2,
-                        },
+                        { backgroundColor: selectedWeek === w ? "#F7D347" : c.surface2 },
                       ]}
                     >
                       <Text
@@ -509,66 +481,57 @@ export default function CommunityTab() {
                 </View>
               </View>
 
-              {weeklyFiltered.map((item, idx) => (
-                <View key={item.id} style={[st.entryCard, { backgroundColor: c.card, borderColor: c.border }]}>
-                  <View style={st.rowBetween}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                      <View style={st.rankCircle}>
-                        <Text style={st.rankCircleT}>#{idx + 1}</Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: c.label, fontSize: 14, fontWeight: "700" }} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        <Text style={{ color: c.label2, fontSize: 12 }}>
-                          {item.creator} · {item.handle} · {item.city}
-                        </Text>
+              <View style={st.grid}>
+                {weeklyFiltered.map((item, idx) => (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => setActiveEntryId(item.id)}
+                    style={[st.gridCard, { width: cardW, backgroundColor: c.card, borderColor: c.border }]}
+                  >
+                    <View style={st.imgBox}>
+                      <Image source={item.image} style={st.cardImg} contentFit="cover" />
+                      <View style={st.rankTag}>
+                        <Text style={st.rankTagT}>#{idx + 1} · {item.finalScore}/10</Text>
                       </View>
                     </View>
-                    <View style={[st.scorePill, { backgroundColor: c.surface2 }]}>
-                      <Text style={{ color: c.label, fontSize: 12, fontWeight: "800" }}>
-                        {item.finalScore}/10
+                    <View style={{ padding: 10, gap: 4 }}>
+                      <Text style={{ color: c.label, fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
+                        {item.title}
                       </Text>
+                      <View style={st.rowBetween}>
+                        <Text style={{ color: c.label2, fontSize: 11 }} numberOfLines={1}>
+                          {item.handle}
+                        </Text>
+                        <Pressable
+                          onPress={(ev) => {
+                            ev.stopPropagation();
+                            toggleLike(item.id);
+                          }}
+                          style={{ flexDirection: "row", alignItems: "center", gap: 3 }}
+                        >
+                          <Ionicons
+                            name={item.liked ? "heart" : "heart-outline"}
+                            size={14}
+                            color={item.liked ? "#FF521B" : c.label2}
+                          />
+                          <Text style={{ color: item.liked ? "#FF521B" : c.label2, fontSize: 11.5, fontWeight: "700" }}>
+                            {item.likes}
+                          </Text>
+                        </Pressable>
+                      </View>
                     </View>
-                  </View>
-
-                  <View style={st.rowBetween}>
-                    <Text style={{ color: c.label3, fontSize: 11.5 }}>
-                      Filament: {item.material} · Judges {item.judgesPts} · Audience {item.likesPts}
-                    </Text>
-                    <Pressable
-                      onPress={() => toggleLikeEntry(item.id)}
-                      style={[
-                        st.voteBtn,
-                        {
-                          backgroundColor: item.liked ? "#FF521B" : c.surface2,
-                        },
-                      ]}
-                    >
-                      <Ionicons name={item.liked ? "heart" : "heart-outline"} size={14} color={item.liked ? "#FFF" : c.label} />
-                      <Text style={{ color: item.liked ? "#FFF" : c.label, fontSize: 12, fontWeight: "700" }}>
-                        {item.likes}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
+                  </Pressable>
+                ))}
+              </View>
             </View>
           </View>
         )}
 
-        {/* TAB 2: USER REGISTRATION & ENGAGEMENT TASKS */}
+        {/* TAB 2: REGISTER + COLLAPSIBLE CHECKLIST */}
         {subTab === "Register" && (
           <View style={{ gap: 14 }}>
             <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
-              <Text style={[st.secTitle, { color: c.label }]}>
-                Participant Registration (nfil3d.com)
-              </Text>
-              <Text style={{ color: c.label2, fontSize: 12 }}>
-                Enter alone or as a group. Proof of N-Fil3D filament (Order ID + spool visible in Instagram post) is required.
-              </Text>
-
-              {/* Individual vs Group */}
+              <Text style={[st.secTitle, { color: c.label }]}>Quick Registration</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {(["Individual", "Group"] as const).map((tp) => {
                   const active = reg.entryType === tp;
@@ -576,14 +539,9 @@ export default function CommunityTab() {
                     <Pressable
                       key={tp}
                       onPress={() => saveReg({ ...reg, entryType: tp })}
-                      style={[
-                        st.typePill,
-                        {
-                          backgroundColor: active ? c.ink : c.surface2,
-                        },
-                      ]}
+                      style={[st.typePill, { backgroundColor: active ? "#F7D347" : c.surface2 }]}
                     >
-                      <Text style={{ color: active ? c.onInk : c.label, fontSize: 12.5, fontWeight: "700" }}>
+                      <Text style={{ color: active ? "#141418" : c.label, fontSize: 12.5, fontWeight: "700" }}>
                         {tp}
                       </Text>
                     </Pressable>
@@ -592,24 +550,12 @@ export default function CommunityTab() {
               </View>
 
               <TextInput
-                placeholder={reg.entryType === "Group" ? "Team / Lead Name *" : "Your Full Name *"}
+                placeholder={reg.entryType === "Group" ? "Team / Lead Name *" : "Full Name *"}
                 placeholderTextColor={c.label3}
                 value={reg.name}
                 onChangeText={(name) => saveReg({ ...reg, name })}
                 style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
               />
-
-              {reg.entryType === "Group" && (
-                <TextInput
-                  placeholder="Team Size (max 5 members)"
-                  placeholderTextColor={c.label3}
-                  value={reg.groupSize}
-                  onChangeText={(groupSize) => saveReg({ ...reg, groupSize })}
-                  keyboardType="number-pad"
-                  style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
-                />
-              )}
-
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <TextInput
                   placeholder="Instagram @handle *"
@@ -626,193 +572,249 @@ export default function CommunityTab() {
                   style={[st.input, { flex: 1, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
                 />
               </View>
-
               <TextInput
-                placeholder="N-Fil3D Order ID / Spool Invoice Proof *"
+                placeholder="N-Fil3D Order ID / Spool Proof *"
                 placeholderTextColor={c.label3}
                 value={reg.orderId}
                 onChangeText={(orderId) => saveReg({ ...reg, orderId })}
                 style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
               />
-
               <TextInput
-                placeholder="N-Fil3D Filament Used (e.g. HS PLA+ Rainbow)"
+                placeholder="Filament (e.g. HS PLA+ Rainbow)"
                 placeholderTextColor={c.label3}
                 value={reg.material}
                 onChangeText={(material) => saveReg({ ...reg, material })}
                 style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
               />
 
-              <TextInput
-                placeholder="Instagram Reel / Carousel Link (optional now)"
-                placeholderTextColor={c.label3}
-                value={reg.reelUrl}
-                onChangeText={(reelUrl) => saveReg({ ...reg, reelUrl })}
-                style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
-              />
-
               <Pressable style={st.submitBtn} onPress={handleSubmitRegistration}>
                 <Text style={st.submitBtnT}>
-                  {reg.registered ? "Update Registration ✓" : "Submit Challenge Registration"}
+                  {reg.registered ? "Update Entry ✓" : "Submit Registration"}
                 </Text>
               </Pressable>
             </View>
 
-            {/* Engagement Tasks Checklist */}
+            {/* Collapsible Engagement Checklist */}
             <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
-              <Text style={[st.secTitle, { color: c.label }]}>
-                Instagram &amp; Engagement Tasks ({completedTasks}/5)
-              </Text>
-              <Text style={{ color: c.label2, fontSize: 12 }}>
-                Counts toward the 50% Audience Vote + ₹5,100 Top Engagement &amp; 5 × ₹1,000 rewards.
-              </Text>
+              <Pressable style={st.rowBetween} onPress={() => setTasksOpen(!tasksOpen)}>
+                <Text style={[st.secTitle, { color: c.label }]}>
+                  Engagement Tasks ({completedTasks}/5)
+                </Text>
+                <Ionicons name={tasksOpen ? "chevron-up" : "chevron-down"} size={18} color={c.label2} />
+              </Pressable>
 
-              {[
-                { key: "follow" as const, label: "Follow @nfil3d on Instagram" },
-                { key: "likeComment" as const, label: "Like & comment on the official challenge post" },
-                { key: "tag5Friends" as const, label: "Tag 5 friends in the comments" },
-                { key: "shareStory" as const, label: "Share / repost challenge to your Instagram Story" },
-                { key: "tagBrands" as const, label: "Tag @nfil3d, #NFil3DPIC2026 & @anthropicai with spool visible" },
-              ].map((task) => {
-                const done = reg.tasks[task.key];
-                return (
-                  <Pressable
-                    key={task.key}
-                    onPress={() => toggleTask(task.key)}
-                    style={[st.taskRow, { borderColor: c.border }]}
-                  >
-                    <Ionicons
-                      name={done ? "checkbox" : "square-outline"}
-                      size={20}
-                      color={done ? "#10B981" : c.label2}
-                    />
-                    <Text
-                      style={{
-                        flex: 1,
-                        color: done ? c.label : c.label2,
-                        fontSize: 13,
-                        fontWeight: done ? "700" : "500",
-                      }}
+              {tasksOpen &&
+                [
+                  { key: "follow" as const, label: "Follow @nfil3d on Instagram" },
+                  { key: "likeComment" as const, label: "Like & comment on challenge post" },
+                  { key: "tag5Friends" as const, label: "Tag 5 friends in comments" },
+                  { key: "shareStory" as const, label: "Repost to Instagram Story" },
+                  { key: "tagBrands" as const, label: "Tag @nfil3d, #NFil3DPIC2026 & @anthropicai" },
+                ].map((task) => {
+                  const done = reg.tasks[task.key];
+                  return (
+                    <Pressable
+                      key={task.key}
+                      onPress={() => toggleTask(task.key)}
+                      style={[st.taskRow, { borderColor: c.border }]}
                     >
-                      {task.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Ionicons
+                        name={done ? "checkbox" : "square-outline"}
+                        size={19}
+                        color={done ? "#10B981" : c.label2}
+                      />
+                      <Text style={{ flex: 1, color: done ? c.label : c.label2, fontSize: 13 }}>
+                        {task.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
             </View>
           </View>
         )}
 
-        {/* TAB 3: 50/50 LEADERBOARD */}
+        {/* TAB 3: LEADERBOARD WITH THUMBNAILS (tap for detail modal) */}
         {subTab === "Leaderboard" && (
-          <View style={{ gap: 12 }}>
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
-              <Text style={[st.secTitle, { color: c.label }]}>50% Judges + 50% Audience Formula</Text>
-              <Text style={{ color: c.label2, fontSize: 12.5, lineHeight: 18 }}>
-                Final Score = 0.5 × Judges' Rank Points + 0.5 × Audience Likes Points (Rank 1 = 10 pts … Rank 10 = 1 pt). Tap ♥ to vote!
-              </Text>
-            </View>
-
+          <View style={{ gap: 10 }}>
+            <Text style={{ color: c.label2, fontSize: 12 }}>
+              50% Judges + 50% Audience Likes · Tap any entry for score breakdown
+            </Text>
             {rankedEntries.map((item, i) => (
-              <View key={item.id} style={[st.entryCard, { backgroundColor: c.card, borderColor: c.border }]}>
-                <View style={st.rowBetween}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1 }}>
-                    <View
-                      style={[
-                        st.rankCircle,
-                        { backgroundColor: i === 0 ? "#F7D347" : i === 1 ? "#E5E7EB" : "#FF521B" },
-                      ]}
-                    >
-                      <Text style={[st.rankCircleT, { color: i < 2 ? "#141418" : "#FFF" }]}>
-                        #{i + 1}
-                      </Text>
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: c.label, fontSize: 14, fontWeight: "700" }}>{item.title}</Text>
-                      <Text style={{ color: c.label2, fontSize: 12 }}>
-                        {item.creator} ({item.handle}) · {item.material}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={{ color: "#FF521B", fontSize: 16, fontWeight: "800" }}>
-                    {item.finalScore}
+              <Pressable
+                key={item.id}
+                onPress={() => setActiveEntryId(item.id)}
+                style={[st.lbRow, { backgroundColor: c.card, borderColor: c.border }]}
+              >
+                <Image source={item.image} style={st.lbThumb} contentFit="cover" />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ color: c.label, fontSize: 13.5, fontWeight: "700" }} numberOfLines={1}>
+                    #{i + 1} · {item.title}
+                  </Text>
+                  <Text style={{ color: c.label2, fontSize: 11.5 }}>
+                    {item.handle} · {item.material}
                   </Text>
                 </View>
-
-                <View style={st.rowBetween}>
-                  <Text style={{ color: c.label3, fontSize: 11.5 }}>
-                    Judges Rank #{item.judgesRank} ({item.judgesPts} pts) · Likes Rank #{item.likeRank} ({item.likesPts} pts)
+                <View style={{ alignItems: "flex-end", gap: 4 }}>
+                  <Text style={{ color: "#FF521B", fontSize: 15, fontWeight: "800" }}>
+                    {item.finalScore}
                   </Text>
                   <Pressable
-                    onPress={() => toggleLikeEntry(item.id)}
+                    onPress={(ev) => {
+                      ev.stopPropagation();
+                      toggleLike(item.id);
+                    }}
                     style={[st.voteBtn, { backgroundColor: item.liked ? "#FF521B" : c.surface2 }]}
                   >
-                    <Ionicons name={item.liked ? "heart" : "heart-outline"} size={14} color={item.liked ? "#FFF" : c.label} />
-                    <Text style={{ color: item.liked ? "#FFF" : c.label, fontSize: 12, fontWeight: "700" }}>
+                    <Ionicons name={item.liked ? "heart" : "heart-outline"} size={12} color={item.liked ? "#FFF" : c.label} />
+                    <Text style={{ color: item.liked ? "#FFF" : c.label, fontSize: 11, fontWeight: "700" }}>
                       {item.likes}
                     </Text>
                   </Pressable>
                 </View>
-              </View>
+              </Pressable>
             ))}
           </View>
         )}
 
-        {/* TAB 4: RULES, JUDGES & TIMELINE */}
-        {subTab === "Rules & Judges" && (
-          <View style={{ gap: 14 }}>
-            {/* Judging Rubric */}
+        {/* TAB 4: COLLAPSIBLE RULES, JUDGES & TIMELINE */}
+        {subTab === "Rules" && (
+          <View style={{ gap: 10 }}>
+            {/* Accordion 1: Rubric */}
             <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
-              <Text style={[st.secTitle, { color: c.label }]}>Judging Rubric (100 Points)</Text>
-              {RUBRIC.map((r) => (
-                <View key={r.label} style={{ gap: 4 }}>
-                  <View style={st.rowBetween}>
-                    <Text style={{ color: c.label, fontSize: 12.5, fontWeight: "600" }}>{r.label}</Text>
-                    <Text style={{ color: c.label2, fontSize: 12.5, fontWeight: "700" }}>{r.pct}%</Text>
+              <Pressable
+                style={st.rowBetween}
+                onPress={() => setExpandedRule(expandedRule === "rubric" ? null : "rubric")}
+              >
+                <Text style={[st.secTitle, { color: c.label }]}>50/50 Judging Rubric</Text>
+                <Ionicons name={expandedRule === "rubric" ? "chevron-up" : "chevron-down"} size={18} color={c.label2} />
+              </Pressable>
+              {expandedRule === "rubric" &&
+                RUBRIC.map((r) => (
+                  <View key={r.label} style={{ gap: 4 }}>
+                    <View style={st.rowBetween}>
+                      <Text style={{ color: c.label, fontSize: 12.5 }}>{r.label}</Text>
+                      <Text style={{ color: c.label2, fontSize: 12, fontWeight: "700" }}>{r.pct}%</Text>
+                    </View>
+                    <View style={[st.progTrack, { backgroundColor: c.surface2 }]}>
+                      <View style={[st.progFill, { width: `${r.pct}%`, backgroundColor: r.color }]} />
+                    </View>
                   </View>
-                  <View style={[st.progTrack, { backgroundColor: c.surface2 }]}>
-                    <View style={[st.progFill, { width: `${r.pct}%`, backgroundColor: r.color }]} />
-                  </View>
-                </View>
-              ))}
+                ))}
             </View>
 
-            {/* Expert Judging Panel */}
+            {/* Accordion 2: Judges */}
             <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
-              <Text style={[st.secTitle, { color: c.label }]}>Expert Judging Panel</Text>
-              {JUDGES.map((j) => (
-                <View key={j.name} style={[st.judgeRow, { borderColor: c.border }]}>
-                  <View style={st.judgeAvatar}>
-                    <Ionicons name="person" size={16} color="#141418" />
+              <Pressable
+                style={st.rowBetween}
+                onPress={() => setExpandedRule(expandedRule === "judges" ? null : "judges")}
+              >
+                <Text style={[st.secTitle, { color: c.label }]}>Expert Judging Panel (5)</Text>
+                <Ionicons name={expandedRule === "judges" ? "chevron-up" : "chevron-down"} size={18} color={c.label2} />
+              </Pressable>
+              {expandedRule === "judges" &&
+                JUDGES.map((j) => (
+                  <View key={j.name} style={[st.judgeRow, { borderColor: c.border }]}>
+                    <View style={st.judgeAvatar}>
+                      <Ionicons name="person" size={14} color="#141418" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: c.label, fontSize: 13, fontWeight: "700" }}>{j.name}</Text>
+                      <Text style={{ color: c.label2, fontSize: 11.5 }}>{j.role}</Text>
+                    </View>
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: c.label, fontSize: 13.5, fontWeight: "700" }}>{j.name}</Text>
-                    <Text style={{ color: c.label2, fontSize: 12 }}>{j.role}</Text>
-                  </View>
-                </View>
-              ))}
+                ))}
             </View>
 
-            {/* Challenge Timeline */}
+            {/* Accordion 3: Timeline */}
             <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
-              <Text style={[st.secTitle, { color: c.label }]}>1-Month Challenge Timeline</Text>
-              {TIMELINE.map((t) => (
-                <View key={t.date} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-                  <View style={st.timeBadge}>
-                    <Text style={st.timeBadgeT}>{t.date}</Text>
+              <Pressable
+                style={st.rowBetween}
+                onPress={() => setExpandedRule(expandedRule === "timeline" ? null : "timeline")}
+              >
+                <Text style={[st.secTitle, { color: c.label }]}>Challenge Timeline</Text>
+                <Ionicons name={expandedRule === "timeline" ? "chevron-up" : "chevron-down"} size={18} color={c.label2} />
+              </Pressable>
+              {expandedRule === "timeline" &&
+                TIMELINE.map((t) => (
+                  <View key={t.date} style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+                    <View style={st.timeBadge}>
+                      <Text style={st.timeBadgeT}>{t.date}</Text>
+                    </View>
+                    <Text style={{ flex: 1, color: c.label, fontSize: 12.5 }}>{t.title}</Text>
                   </View>
-                  <Text style={{ flex: 1, color: c.label, fontSize: 13, fontWeight: "600" }}>
-                    {t.title}
-                  </Text>
-                </View>
-              ))}
-              <Text style={{ color: c.label3, fontSize: 11, marginTop: 4 }}>
-                Note: This promotion is in no way sponsored, endorsed, or administered by Instagram. TDS applies as per Indian law on the ₹1,00,000 Grand Prize.
-              </Text>
+                ))}
             </View>
           </View>
         )}
       </ScrollView>
+
+      {/* Entry Detail Modal (opens when tapping any photo card or leaderboard row) */}
+      <Modal
+        visible={!!activeEntry}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActiveEntryId(null)}
+      >
+        <View style={st.modalBackdrop}>
+          {activeEntry && (
+            <View style={[st.modalCard, { backgroundColor: c.card }]}>
+              <Image source={activeEntry.image} style={st.modalImg} contentFit="cover" />
+              <Pressable style={st.modalClose} onPress={() => setActiveEntryId(null)}>
+                <Ionicons name="close" size={20} color="#FFF" />
+              </Pressable>
+
+              <View style={{ padding: 16, gap: 10 }}>
+                <View style={st.rowBetween}>
+                  <Text style={{ color: c.label, fontSize: 18, fontWeight: "800", flex: 1 }}>
+                    {activeEntry.title}
+                  </Text>
+                  <View style={st.scoreBadge}>
+                    <Text style={st.scoreBadgeT}>{activeEntry.finalScore}/10</Text>
+                  </View>
+                </View>
+
+                <Text style={{ color: c.label2, fontSize: 13 }}>
+                  {activeEntry.creator} ({activeEntry.handle}) · {activeEntry.city}
+                </Text>
+                <Text style={{ color: c.label2, fontSize: 12.5 }}>
+                  Filament: <Text style={{ color: c.label, fontWeight: "700" }}>{activeEntry.material}</Text>
+                </Text>
+
+                <View style={[st.formulaBox, { backgroundColor: c.surface2 }]}>
+                  <Text style={{ color: c.label, fontSize: 12.5, fontWeight: "700" }}>
+                    50% Judges ({activeEntry.judgesPts} pts) + 50% Audience ({activeEntry.likesPts} pts)
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
+                  <Pressable
+                    onPress={() => toggleLike(activeEntry.id)}
+                    style={[
+                      st.modalBtn,
+                      { flex: 1, backgroundColor: activeEntry.liked ? "#FF521B" : c.ink },
+                    ]}
+                  >
+                    <Ionicons
+                      name={activeEntry.liked ? "heart" : "heart-outline"}
+                      size={16}
+                      color={activeEntry.liked ? "#FFF" : c.onInk}
+                    />
+                    <Text style={{ color: activeEntry.liked ? "#FFF" : c.onInk, fontWeight: "800", fontSize: 13.5 }}>
+                      {activeEntry.liked ? `Voted (${activeEntry.likes})` : `Vote ♥ (${activeEntry.likes})`}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => Linking.openURL("https://www.instagram.com/nfil3d/")}
+                    style={[st.modalBtn, { backgroundColor: "#D6409F", paddingHorizontal: 16 }]}
+                  >
+                    <Ionicons name="logo-instagram" size={16} color="#FFF" />
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          )}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -824,67 +826,66 @@ const st = StyleSheet.create({
   interestBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
   heroCard: {
-    backgroundColor: "#141418",
     borderRadius: 20,
-    padding: 16,
-    gap: 10,
+    overflow: "hidden",
+    backgroundColor: "#141418",
     marginBottom: 14,
+    minHeight: 196,
   },
-  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  heroImg: { ...StyleSheet.absoluteFillObject },
+  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12,12,16,0.72)" },
+  heroContent: { padding: 15, gap: 10 },
   livePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(255,82,27,0.2)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    backgroundColor: "rgba(255,82,27,0.9)",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     borderRadius: 999,
   },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF521B" },
-  livePillT: { color: "#FF845B", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.4 },
-  hashT: { color: "#F7D347", fontSize: 12, fontWeight: "800" },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFF" },
+  livePillT: { color: "#FFF", fontSize: 10, fontWeight: "800" },
+  hashT: { color: "#F7D347", fontSize: 11.5, fontWeight: "800" },
   heroTitle: { color: "#FFF", fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
-  heroSub: { color: "rgba(255,255,255,0.78)", fontSize: 12.5, lineHeight: 18 },
-  prizeRow: { flexDirection: "row", gap: 8, marginTop: 2 },
-  prizeBox: {
+  prizeRow: { flexDirection: "row", gap: 8 },
+  prizeChip: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderRadius: 10,
+    paddingVertical: 7,
     alignItems: "center",
   },
-  prizeVal: { color: "#F7D347", fontSize: 14, fontWeight: "800" },
-  prizeLbl: { color: "rgba(255,255,255,0.75)", fontSize: 10.5, marginTop: 2, textAlign: "center" },
-  heroActions: { flexDirection: "row", gap: 8, marginTop: 4 },
+  prizeVal: { color: "#F7D347", fontSize: 13.5, fontWeight: "800" },
+  prizeLbl: { color: "rgba(255,255,255,0.8)", fontSize: 10 },
+  heroActions: { flexDirection: "row", gap: 8, marginTop: 2 },
   heroPrimaryBtn: {
     flex: 1,
     backgroundColor: "#F7D347",
     borderRadius: 999,
-    paddingVertical: 10,
+    paddingVertical: 9,
     alignItems: "center",
   },
   heroPrimaryT: { color: "#141418", fontSize: 13, fontWeight: "800" },
   heroSecBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(255,255,255,0.14)",
+    backgroundColor: "rgba(255,255,255,0.18)",
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  heroSecT: { color: "#FFF", fontSize: 12, fontWeight: "700" },
-  subTabRow: { gap: 8, paddingBottom: 14 },
+  subTabRow: { flexDirection: "row", gap: 8, marginBottom: 14 },
   subTabPill: {
-    paddingHorizontal: 14,
+    flex: 1,
+    alignItems: "center",
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
@@ -895,88 +896,133 @@ const st = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  secTitle: { fontSize: 15, fontWeight: "800" },
+  secTitle: { fontSize: 14.5, fontWeight: "800" },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  progTrack: { height: 7, borderRadius: 999, overflow: "hidden" },
-  progFill: { height: 7, borderRadius: 999, backgroundColor: "#10B981" },
   updateRow: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 11,
+    gap: 4,
+  },
+  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  badgeT: { color: "#FFF", fontSize: 9.5, fontWeight: "800" },
+  wkPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  gridCard: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    gap: 6,
+    overflow: "hidden",
   },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  badgeT: { color: "#FFF", fontSize: 10, fontWeight: "800", letterSpacing: 0.4 },
-  wkPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-  entryCard: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    gap: 10,
+  imgBox: { height: 118, backgroundColor: "#1D1D22" },
+  cardImg: { width: "100%", height: "100%" },
+  rankTag: {
+    position: "absolute",
+    top: 7,
+    left: 7,
+    backgroundColor: "rgba(20,20,24,0.82)",
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
-  rankCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#FF521B",
+  rankTagT: { color: "#F7D347", fontSize: 10, fontWeight: "800" },
+  lbRow: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 10,
   },
-  rankCircleT: { color: "#FFF", fontSize: 12, fontWeight: "800" },
-  scorePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  lbThumb: { width: 52, height: 52, borderRadius: 10 },
   voteBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 999,
   },
-  typePill: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 10 },
+  typePill: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 10 },
   input: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
     fontSize: 13.5,
   },
   submitBtn: {
     backgroundColor: "#FF521B",
     borderRadius: 999,
-    paddingVertical: 12,
+    paddingVertical: 11,
     alignItems: "center",
-    marginTop: 4,
   },
   submitBtnT: { color: "#FFF", fontSize: 14, fontWeight: "800" },
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  progTrack: { height: 6, borderRadius: 999, overflow: "hidden" },
+  progFill: { height: 6, borderRadius: 999 },
   judgeRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   judgeAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: "#F7D347",
     alignItems: "center",
     justifyContent: "center",
   },
   timeBadge: {
     backgroundColor: "#FF521B",
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    minWidth: 105,
+    minWidth: 96,
     alignItems: "center",
   },
-  timeBadgeT: { color: "#FFF", fontSize: 11, fontWeight: "700" },
+  timeBadgeT: { color: "#FFF", fontSize: 10.5, fontWeight: "700" },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    justifyContent: "flex-end",
+    padding: 12,
+  },
+  modalCard: { borderRadius: 20, overflow: "hidden" },
+  modalImg: { width: "100%", height: 210 },
+  modalClose: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scoreBadge: {
+    backgroundColor: "#F7D347",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  scoreBadgeT: { color: "#141418", fontSize: 13, fontWeight: "800" },
+  formulaBox: { padding: 10, borderRadius: 10 },
+  modalBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 999,
+    paddingVertical: 12,
+  },
 });
