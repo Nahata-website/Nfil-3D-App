@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, Linking, useWindowDimensions } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, Linking, useWindowDimensions } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useRouter } from "expo-router";
@@ -11,6 +12,7 @@ import HeroCarousel from "../../components/HeroCarousel";
 import ProductCard, { Product } from "../../components/ProductCard";
 import Reveal from "../../components/Reveal";
 import GlowGoButton from "../../components/GlowGoButton";
+import { HERO, LOGIN_SLIDES, QUIZ } from "../../components/banners";
 
 const CATS: { label: string; icon: any; cat: string }[] = [
   { label: "Filaments", icon: "color-filter-outline", cat: "filament" },
@@ -26,8 +28,10 @@ const LIVE_CARDS = [
     sub: "₹1,10,100 prizes · #NFil3DPIC2026 · 50% Judges + 50% Vote",
     cta: "Join challenge →",
     bg: "#FF521B",
+    overlay: "rgba(210, 56, 12, 0.72)",
+    image: HERO.printers.dark,
     fg: "#FFFFFF",
-    subFg: "rgba(255,255,255,0.88)",
+    subFg: "rgba(255,255,255,0.92)",
     icon: "trophy-outline" as const,
     route: "/(tabs)/community",
   },
@@ -37,9 +41,11 @@ const LIVE_CARDS = [
     title: "Quiz & Print Winners",
     sub: "Weekly winners announced · Score 5/5 to enter",
     cta: "Play & win →",
-    bg: "#F7D347",
-    fg: "#141416",
-    subFg: "#2D2D32",
+    bg: "#1F1A0B",
+    overlay: "rgba(24, 20, 8, 0.66)",
+    image: QUIZ.dark,
+    fg: "#F7D347",
+    subFg: "rgba(255,255,255,0.90)",
     icon: "ribbon-outline" as const,
     route: "/quiz",
   },
@@ -50,8 +56,10 @@ const LIVE_CARDS = [
     sub: "Daily reels, giveaways & community showcases",
     cta: "Open Instagram →",
     bg: "#D6409F",
+    overlay: "rgba(165, 32, 118, 0.72)",
+    image: LOGIN_SLIDES[0].image,
     fg: "#FFFFFF",
-    subFg: "rgba(255,255,255,0.88)",
+    subFg: "rgba(255,255,255,0.92)",
     icon: "logo-instagram" as const,
     url: "https://www.instagram.com/nfil3d/",
   },
@@ -61,9 +69,11 @@ const LIVE_CARDS = [
     title: "Print Guides & STL Drops",
     sub: "Fresh 3D models & calibration tips updated weekly",
     cta: "Explore now →",
-    bg: "#A6B9FF",
-    fg: "#141416",
-    subFg: "#2D2D32",
+    bg: "#1E293B",
+    overlay: "rgba(20, 30, 54, 0.72)",
+    image: HERO.design.dark,
+    fg: "#FFFFFF",
+    subFg: "rgba(255,255,255,0.90)",
     icon: "pulse-outline" as const,
     route: "/(tabs)/learn",
   },
@@ -81,6 +91,35 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [liveIdx, setLiveIdx] = useState(0);
+  const liveScrollRef = useRef<ScrollView>(null);
+  const livePausedRef = useRef(false);
+  const pulseAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulseAnim, {
+        toValue: 1,
+        duration: 1400,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnim]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (livePausedRef.current) return;
+      setLiveIdx((prev) => {
+        const next = (prev + 1) % LIVE_CARDS.length;
+        liveScrollRef.current?.scrollTo({ x: next * 254, animated: true });
+        return next;
+      });
+    }, 3200);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -284,15 +323,46 @@ export default function Home() {
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Text style={[styles.secTitle, { color: c.label }]}>Live &amp; Community</Text>
                   <View style={styles.liveBadge}>
-                    <View style={styles.liveDot} />
+                    <View style={styles.liveDotWrap}>
+                      <Animated.View
+                        style={[
+                          styles.livePulseRing,
+                          {
+                            opacity: pulseAnim.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.85, 0.5, 0] }),
+                            transform: [
+                              { scale: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 2.5] }) },
+                            ],
+                          },
+                        ]}
+                      />
+                      <View style={styles.liveDot} />
+                    </View>
                     <Text style={styles.liveT}>LIVE</Text>
                   </View>
                 </View>
-                <Pressable onPress={() => router.push("/(tabs)/models" as any)} hitSlop={8}>
+                <Pressable onPress={() => router.push("/(tabs)/community" as any)} hitSlop={8}>
                   <Text style={{ color: c.label2, fontWeight: "600", fontSize: 14 }}>See all</Text>
                 </Pressable>
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 4 }}>
+              <ScrollView
+                ref={liveScrollRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                onTouchStart={() => {
+                  livePausedRef.current = true;
+                }}
+                onScrollBeginDrag={() => {
+                  livePausedRef.current = true;
+                }}
+                onMomentumScrollEnd={(e) => {
+                  const i = Math.round(e.nativeEvent.contentOffset.x / 254);
+                  setLiveIdx(Math.max(0, Math.min(LIVE_CARDS.length - 1, i)));
+                  setTimeout(() => {
+                    livePausedRef.current = false;
+                  }, 2000);
+                }}
+                contentContainerStyle={{ gap: 12, paddingRight: 4 }}
+              >
                 {LIVE_CARDS.map((item) => (
                   <Pressable
                     key={item.key}
@@ -306,6 +376,8 @@ export default function Home() {
                       else if (item.route) router.push(item.route as any);
                     }}
                   >
+                    <Image source={item.image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+                    <View style={[StyleSheet.absoluteFillObject, { backgroundColor: item.overlay }]} />
                     <View style={styles.liveTop}>
                       <View style={styles.livePill}>
                         <Text style={styles.livePillT}>{item.tag}</Text>
@@ -320,6 +392,24 @@ export default function Home() {
                   </Pressable>
                 ))}
               </ScrollView>
+              <View style={styles.liveDotsRow}>
+                {LIVE_CARDS.map((card, i) => (
+                  <Pressable
+                    key={card.key}
+                    onPress={() => {
+                      setLiveIdx(i);
+                      liveScrollRef.current?.scrollTo({ x: i * 254, animated: true });
+                    }}
+                    style={[
+                      styles.liveScrollDot,
+                      {
+                        width: liveIdx === i ? 16 : 6,
+                        backgroundColor: liveIdx === i ? "#FF521B" : c.sep,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
             </View>
           </Reveal>
 
@@ -407,14 +497,20 @@ const styles = StyleSheet.create({
   },
   ringBadgeT: { fontSize: 12, fontWeight: "800", color: "#111114" },
   liveBadge: {
-    flexDirection: "row", alignItems: "center", gap: 5,
-    backgroundColor: "rgba(255,82,27,0.14)", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3,
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: "rgba(255,82,27,0.14)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4,
+  },
+  liveDotWrap: { width: 10, height: 10, alignItems: "center", justifyContent: "center" },
+  livePulseRing: {
+    position: "absolute", width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF521B",
   },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FF521B" },
   liveT: { fontSize: 10, fontWeight: "800", color: "#FF521B", letterSpacing: 0.5 },
   liveCard: {
-    width: 242, borderRadius: 24, padding: 16, justifyContent: "space-between", minHeight: 152,
+    width: 242, borderRadius: 24, padding: 16, justifyContent: "space-between", minHeight: 158, overflow: "hidden",
   },
+  liveDotsRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 5, marginTop: -4 },
+  liveScrollDot: { height: 5, borderRadius: 3 },
   liveTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   livePill: { backgroundColor: "rgba(255,255,255,0.68)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   livePillT: { fontSize: 10, fontWeight: "800", color: "#141416", letterSpacing: 0.4 },
