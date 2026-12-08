@@ -1,6 +1,8 @@
 // Community: N-Fil3D Print India Challenge 2026 (#NFil3DPIC2026) — Visual photo cards, click-to-expand accordions & detail modal.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   View,
   Text,
   Pressable,
@@ -60,6 +62,20 @@ type RegistrationData = {
 
 const STORAGE_REG = "nfil3d_pic2026_reg_v1";
 const STORAGE_LIKES = "nfil3d_pic2026_likes_v2";
+
+const BURST_PARTICLES = Array.from({ length: 18 }, (_, i) => {
+  const angle = (i / 18) * Math.PI * 2;
+  const dist = 42 + (i % 3) * 26;
+  const colors = ["#F7D347", "#FF521B", "#10B981", "#3B82F6", "#D6409F", "#FFFFFF"];
+  return {
+    dx: Math.cos(angle) * dist,
+    dy: Math.sin(angle) * dist - 6,
+    rot: ((i % 2 === 0 ? 1 : -1) * (140 + i * 25)) + "deg",
+    size: 6 + (i % 3) * 2,
+    color: colors[i % colors.length],
+    round: i % 3 === 0,
+  };
+});
 
 const DEFAULT_REG: RegistrationData = {
   registered: false,
@@ -223,6 +239,44 @@ export default function CommunityTab() {
   const [expandedRule, setExpandedRule] = useState<string | null>("rubric");
   const [tasksOpen, setTasksOpen] = useState(true);
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
+  const [showToast, setShowToast] = useState(false);
+
+  const btnScale = useRef(new Animated.Value(1)).current;
+  const ringAnim = useRef(new Animated.Value(0)).current;
+  const burstAnim = useRef(new Animated.Value(0)).current;
+  const toastAnim = useRef(new Animated.Value(0)).current;
+
+  const handleToggleInterested = () => {
+    const nextInterested = !reg.interested;
+    saveReg({ ...reg, interested: nextInterested });
+
+    if (nextInterested) {
+      btnScale.setValue(0.84);
+      ringAnim.setValue(0);
+      burstAnim.setValue(0);
+      toastAnim.setValue(0);
+      setShowToast(true);
+
+      Animated.parallel([
+        Animated.sequence([
+          Animated.spring(btnScale, { toValue: 1.18, friction: 4, tension: 240, useNativeDriver: true }),
+          Animated.spring(btnScale, { toValue: 1, friction: 6, tension: 180, useNativeDriver: true }),
+        ]),
+        Animated.timing(ringAnim, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(burstAnim, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.sequence([
+          Animated.spring(toastAnim, { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }),
+          Animated.delay(1700),
+          Animated.timing(toastAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        ]),
+      ]).start(() => setShowToast(false));
+    } else {
+      Animated.sequence([
+        Animated.timing(btnScale, { toValue: 0.92, duration: 90, useNativeDriver: true }),
+        Animated.spring(btnScale, { toValue: 1, friction: 6, useNativeDriver: true }),
+      ]).start();
+    }
+  };
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_REG)
@@ -320,31 +374,69 @@ export default function CommunityTab() {
           paddingHorizontal: 16,
         }}
       >
-        {/* Top Title + Add Interested */}
-        <View style={st.topRow}>
+        {/* Top Title + Add Interested with Celebration Animation */}
+        <View style={[st.topRow, { zIndex: 20 }]}>
           <View style={{ flex: 1 }}>
             <Text style={[st.pageTitle, { color: c.label }]}>Community</Text>
             <Text style={{ color: c.label2, fontSize: 12 }}>#NFil3DPIC2026 · 1–31 July</Text>
           </View>
-          <Pressable
-            onPress={() => saveReg({ ...reg, interested: !reg.interested })}
-            style={[
-              st.interestBtn,
-              {
-                backgroundColor: reg.interested ? "#10B981" : c.card,
-                borderColor: reg.interested ? "#10B981" : c.border,
-              },
-            ]}
-          >
-            <Ionicons
-              name={reg.interested ? "checkmark-circle" : "star-outline"}
-              size={14}
-              color={reg.interested ? "#FFF" : c.label}
+          <View style={st.interestWrap}>
+            {/* Expanding glow ring */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                st.interestRing,
+                {
+                  opacity: ringAnim.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.75, 0] }),
+                  transform: [
+                    { scale: ringAnim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.85] }) },
+                  ],
+                },
+              ]}
             />
-            <Text style={{ color: reg.interested ? "#FFF" : c.label, fontSize: 12, fontWeight: "700" }}>
-              {reg.interested ? "Interested" : "Add Interested"}
-            </Text>
-          </Pressable>
+            {/* Radial confetti burst */}
+            {BURST_PARTICLES.map((p, i) => (
+              <Animated.View
+                key={i}
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  width: p.size,
+                  height: p.round ? p.size : p.size * 0.6,
+                  borderRadius: p.round ? p.size / 2 : 2,
+                  backgroundColor: p.color,
+                  opacity: burstAnim.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+                  transform: [
+                    { translateX: burstAnim.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
+                    { translateY: burstAnim.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
+                    { rotate: burstAnim.interpolate({ inputRange: [0, 1], outputRange: ["0deg", p.rot] }) },
+                    { scale: burstAnim.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.4, 1.2, 0.5] }) },
+                  ],
+                }}
+              />
+            ))}
+            <Animated.View style={{ transform: [{ scale: btnScale }] }}>
+              <Pressable
+                onPress={handleToggleInterested}
+                style={[
+                  st.interestBtn,
+                  {
+                    backgroundColor: reg.interested ? "#10B981" : c.card,
+                    borderColor: reg.interested ? "#10B981" : c.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={reg.interested ? "checkmark-circle" : "star-outline"}
+                  size={14}
+                  color={reg.interested ? "#FFF" : c.label}
+                />
+                <Text style={{ color: reg.interested ? "#FFF" : c.label, fontSize: 12, fontWeight: "700" }}>
+                  {reg.interested ? "Interested ✓" : "Add Interested"}
+                </Text>
+              </Pressable>
+            </Animated.View>
+          </View>
         </View>
 
         {/* Visual Hero Banner with Image */}
@@ -748,6 +840,27 @@ export default function CommunityTab() {
         )}
       </ScrollView>
 
+      {/* Floating Celebration Toast */}
+      {showToast && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            st.toastPill,
+            {
+              top: insets.top + HEADER_H + 8,
+              opacity: toastAnim,
+              transform: [
+                { translateY: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
+                { scale: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
+              ],
+            },
+          ]}
+        >
+          <Ionicons name="sparkles" size={15} color="#141418" />
+          <Text style={st.toastText}>You're in! #NFil3DPIC2026 live updates enabled</Text>
+        </Animated.View>
+      )}
+
       {/* Entry Detail Modal (opens when tapping any photo card or leaderboard row) */}
       <Modal
         visible={!!activeEntry}
@@ -1025,4 +1138,34 @@ const st = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 12,
   },
+  interestWrap: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  interestRing: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: "#10B981",
+  },
+  toastPill: {
+    position: "absolute",
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: "#F7D347",
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    zIndex: 50,
+    shadowColor: "#000",
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  toastText: { color: "#141418", fontSize: 12.5, fontWeight: "800" },
 });
