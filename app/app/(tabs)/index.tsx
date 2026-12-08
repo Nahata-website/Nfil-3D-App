@@ -228,11 +228,18 @@ export default function Home() {
             ]}
             onPress={() => router.push("/quiz" as any)}
           >
-            <View style={styles.progressIcon}>
-              <Svg width={23} height={23} viewBox="0 0 24 24" fill="none">
-                <Circle cx={10} cy={14} r={6} stroke="#FFFFFF" strokeWidth={1.9} />
-                <Path d="M10 11.2V16.8M8.3 12.6H11.4M8.3 14.3H11.2" stroke="#FFFFFF" strokeWidth={1.5} strokeLinecap="round" />
-                <Path d="M13.5 8.5A5.5 5.5 0 1 1 18.8 14.2" stroke="#FFFFFF" strokeWidth={1.9} strokeLinecap="round" />
+            <View style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
+              <Svg width={46} height={46} viewBox="0 0 100 100" fill="none">
+                <Circle cx={50} cy={50} r={48} fill="#FFCA3A" />
+                <Circle cx={50} cy={50} r={36} fill="#C47600" />
+                <Path
+                  d="M50 26.5L56.8 40.3L72 42.5L61 53.2L63.6 68.3L50 61.2L36.4 68.3L39 53.2L28 42.5L43.2 40.3L50 26.5Z"
+                  fill="#FFCA3A"
+                  stroke="#FFCA3A"
+                  strokeWidth={4}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
               </Svg>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
