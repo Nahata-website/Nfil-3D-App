@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet, ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Svg, { Circle, Path } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "../../lib/supabase";
@@ -176,7 +177,12 @@ export default function Home() {
             onPress={() => router.push("/quiz" as any)}
           >
             <View style={styles.progressIcon}>
-              <Ionicons name="sparkles" size={20} color="#FFFFFF" />
+              <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+                <Circle cx={12} cy={12} r={8.5} stroke="#FFFFFF" strokeWidth={2} />
+                <Circle cx={12} cy={12} r={3.2} stroke="#FFFFFF" strokeWidth={2} />
+                <Path d="M12 3.5V8.8M12 15.2V20.5M3.5 12H8.8M15.2 12H20.5" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
+                <Path d="M18.5 18.2C20.2 19.6 21.5 19.8 22.5 19" stroke="#FFFFFF" strokeWidth={1.8} strokeLinecap="round" />
+              </Svg>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.progressTitle}>Filament Basics Quiz</Text>
