@@ -24,14 +24,8 @@ const AUTH_SLIDES = [
     tag: "NEW UPDATES",
     title: "Print India Challenge & N2 Drops",
     sub: "Weekly Top 10 winners & ₹1,10,100 prizes",
-    image: require("../assets/banners/login-printers-studio.jpg"),
-  },
-  {
-    key: "benefits",
-    tag: "NEW USERS BENEFITS",
-    title: "Earn Quiz Coins & Rewards",
-    sub: "Exclusive member deals & faster checkout",
     image: require("../assets/banners/login-printers-studio2.jpg"),
+    pos: "center" as const,
   },
   {
     key: "explore",
@@ -39,6 +33,7 @@ const AUTH_SLIDES = [
     title: "Filaments, 3D Pens & STL Files",
     sub: "111+ materials & free community models",
     image: require("../assets/banners/login-pens-studio.jpg"),
+    pos: "top" as const,
   },
 ];
 
@@ -230,7 +225,7 @@ export default function Login() {
         >
           {AUTH_SLIDES.map((s) => (
             <View key={s.key} style={[st.slideCard, { width: slideW, height: heroH, paddingTop: insets.top + 14 }]}>
-              <Image source={s.image} style={StyleSheet.absoluteFillObject} contentFit="cover" />
+              <Image source={s.image} style={StyleSheet.absoluteFillObject} contentFit="cover" contentPosition={s.pos} />
               <View style={st.slideOverlay} />
               <View style={st.slideInner}>
                 <View style={st.slidePill}>
