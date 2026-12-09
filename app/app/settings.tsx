@@ -178,6 +178,7 @@ export default function Settings() {
 
         <Section title="TOOLS & SUPPORT">
           <Row icon="calculator-outline" color="#F59E0B" label="Print cost calculator" onPress={() => router.push("/filament-calculator")} />
+          <Row icon="flame-outline" color="#FF521B" label="Material & nozzle guide" onPress={() => router.push("/filament-guide")} />
           <Row icon="help-buoy-outline" color="#0A84FF" label="Help and support" onPress={() => router.push("/support")} />
           <Row last icon="information-circle-outline" color="#8E8E93" label="About & app version" hint="1.0.0" onPress={() => router.push("/about")} />
         </Section>

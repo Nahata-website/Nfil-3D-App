@@ -162,6 +162,7 @@ export default function Profile() {
         <Text style={[s.secLabel, { color: c.label }]}>Tools & Support</Text>
         <View style={[s.group, { backgroundColor: c.card, borderColor: c.sep }]}>
           <Cell first icon="calculator-outline" label="Print Cost Calculator" color="#F59E0B" onPress={() => router.push("/filament-calculator")} />
+          <Cell icon="flame-outline" label="Material & Nozzle Guide" color="#FF521B" onPress={() => router.push("/filament-guide")} />
           <Cell icon="help-buoy-outline" label="Help & Support" color="#0A84FF" onPress={() => router.push("/support")} />
           <Cell icon="information-circle-outline" label="About NFIL3D" color="#5856D6" hint="v1.0.0" onPress={() => router.push("/about")} />
         </View>

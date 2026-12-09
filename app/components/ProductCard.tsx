@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import React, { useRef, useState } from "react";
+import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -22,6 +22,14 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
   const outOfStock = typeof stock === "number" && stock <= 0;
 
   const [justAdded, setJustAdded] = useState(false);
+  const heartScale = useRef(new Animated.Value(1)).current;
+
+  const onToggleSave = (e: any) => {
+    e.stopPropagation();
+    heartScale.setValue(0.75);
+    Animated.spring(heartScale, { toValue: 1, friction: 4, tension: 220, useNativeDriver: true }).start();
+    toggleSaveP(p.id);
+  };
 
   const add = () => {
     if (outOfStock) return;
@@ -49,9 +57,11 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
           accessibilityLabel={saved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
           hitSlop={10}
           style={({ pressed }) => [styles.heart, pressed && { transform: [{ scale: 0.88 }] }]}
-          onPress={(e) => { e.stopPropagation(); toggleSaveP(p.id); }}
+          onPress={onToggleSave}
         >
-          <Ionicons name={saved ? "heart" : "heart-outline"} size={18} color={saved ? c.heart : "#fff"} />
+          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+            <Ionicons name={saved ? "heart" : "heart-outline"} size={18} color={saved ? c.heart : "#fff"} />
+          </Animated.View>
         </Pressable>
         {qty === 0 ? (
           <Pressable

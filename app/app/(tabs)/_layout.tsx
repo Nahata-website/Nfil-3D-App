@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsDark } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
+import CartToast from "../../components/CartToast";
 
 const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> = {
   index: { active: "home", inactive: "home-outline", label: "Home" },
@@ -114,14 +115,17 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false, lazy: true, freezeOnBlur: true }} tabBar={(props) => <FloatingPillDock {...props} />}>
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="shop" options={{ title: "Shop" }} />
-      <Tabs.Screen name="models" options={{ title: "Models" }} />
-      <Tabs.Screen name="community" options={{ title: "Community" }} />
-      <Tabs.Screen name="learn" options={{ title: "Learn" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs screenOptions={{ headerShown: false, lazy: true, freezeOnBlur: true }} tabBar={(props) => <FloatingPillDock {...props} />}>
+        <Tabs.Screen name="index" options={{ title: "Home" }} />
+        <Tabs.Screen name="shop" options={{ title: "Shop" }} />
+        <Tabs.Screen name="models" options={{ title: "Models" }} />
+        <Tabs.Screen name="community" options={{ title: "Community" }} />
+        <Tabs.Screen name="learn" options={{ title: "Learn" }} />
+        <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      </Tabs>
+      <CartToast />
+    </View>
   );
 }
 

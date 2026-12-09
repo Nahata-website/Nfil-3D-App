@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { View, Text, FlatList, Pressable, TextInput, StyleSheet, ActivityIndicator } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, FlatList, Pressable, TextInput, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
@@ -26,6 +26,8 @@ export default function Shop() {
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortBy>("featured");
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [showTop, setShowTop] = useState(false);
+  const listRef = useRef<FlatList>(null);
   const [loading, setLoading] = useState(true);
 
   // Home's Filaments / Printers / 3D Pens shortcuts open the matching category.
@@ -87,6 +89,7 @@ export default function Shop() {
         <ProductGridSkeleton topPad={insets.top + HEADER_H + 14} />
       ) : (
         <FlatList
+          ref={listRef}
           key={`shop-${cols}`}
           data={list}
           numColumns={cols}
@@ -95,6 +98,8 @@ export default function Shop() {
           maxToRenderPerBatch={8}
           windowSize={5}
           removeClippedSubviews
+          onScroll={(e) => setShowTop(e.nativeEvent.contentOffset.y > 420)}
+          scrollEventThrottle={100}
           columnWrapperStyle={{ gap: gridGap, paddingHorizontal: px }}
           contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, rowGap: 20, maxWidth: contentW, width: "100%", alignSelf: "center" }}
           showsVerticalScrollIndicator={false}
@@ -196,6 +201,16 @@ export default function Shop() {
           }
         />
       )}
+      {showTop && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Scroll to top"
+          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+          style={[styles.topBtn, { backgroundColor: c.label }]}
+        >
+          <Ionicons name="arrow-up" size={18} color={c.bg} />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -210,4 +225,5 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   miniChip: { height: 30, paddingHorizontal: 11, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   resetBtn: { marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
+  topBtn: { position: "absolute", right: 18, bottom: 92, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 6 },
 });

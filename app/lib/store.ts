@@ -103,12 +103,22 @@ export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => sel(state), () => sel(state));
 }
 
+let lastToast: { name: string; at: number } | null = null;
+const toastListeners = new Set<() => void>();
+export function subscribeCartToast(l: () => void) {
+  toastListeners.add(l);
+  return () => toastListeners.delete(l);
+}
+export function getLastCartToast() { return lastToast; }
+
 // ---- cart actions ----
 export function addToCart(item: Omit<CartLine, "qty">, qty = 1) {
   const cart = state.cart.slice();
   const f = cart.find((c) => c.id === item.id);
   if (f) f.qty += qty;
   else cart.push({ ...item, qty });
+  lastToast = { name: item.name, at: Date.now() };
+  toastListeners.forEach((l) => l());
   set({ cart: [...cart] });
 }
 export function setQty(id: string, delta: number) {
