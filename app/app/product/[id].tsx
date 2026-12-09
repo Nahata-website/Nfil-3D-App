@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase, inr, exGst } from "../../lib/supabase";
 import { addToCart, useStore, cartCount, toggleSaveP } from "../../lib/store";
 import { useColors } from "../../lib/theme";
+import LiquidGlass from "../../components/LiquidGlass";
 
 type Product = { id: string; name: string; material: string; price: number; regular_price: number | null; image_url: string; category: string };
 
@@ -170,7 +171,7 @@ export default function ProductDetail() {
       </ScrollView>
 
       {/* glass buy bar */}
-      <BlurView intensity={40} tint={c.glassTint} style={[styles.bar, { backgroundColor: c.glass, borderColor: c.sep, paddingBottom: insets.bottom + 10 }]}>
+      <LiquidGlass style={[styles.bar, { paddingBottom: insets.bottom + 10 }]}>
         <View style={[styles.qtyPill, { backgroundColor: c.fill }]}>
           <Pressable hitSlop={8} onPress={() => setN(Math.max(1, n - 1))} style={[styles.qBtn, { backgroundColor: c.card }]}><Ionicons name="remove" size={17} color={c.label} /></Pressable>
           <Text style={{ color: c.label, fontWeight: "800", minWidth: 22, textAlign: "center" }}>{n}</Text>
@@ -184,18 +185,18 @@ export default function ProductDetail() {
           onPress={() => { addNow(); router.push("/cart"); }}>
           <Text style={{ color: c.bg, fontWeight: "800", fontSize: 15 }}>Buy now</Text>
         </Pressable>
-      </BlurView>
+      </LiquidGlass>
     </View>
   );
 }
 
 function GlassBtn({ c, icon, color, onPress, style }: any) {
   return (
-    <Pressable onPress={onPress} style={[styles.glassBtn, { borderColor: c.sep }, style]}>
-      <BlurView intensity={30} tint={c.glassTint} style={styles.glassInner}>
+    <LiquidGlass variant="clear" style={[styles.glassBtn, style]}>
+      <Pressable onPress={onPress} style={styles.glassInner}>
         <Ionicons name={icon} size={20} color={color || c.label} />
-      </BlurView>
-    </Pressable>
+      </Pressable>
+    </LiquidGlass>
   );
 }
 

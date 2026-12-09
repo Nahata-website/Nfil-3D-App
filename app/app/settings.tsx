@@ -7,6 +7,7 @@ import { useRouter, Stack } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useStore, toggleTheme, setFollowSystem, setPref, clearCart, clearSaved } from "../lib/store";
 import { useColors } from "../lib/theme";
+import LiquidGlass from "../components/LiquidGlass";
 
 const SITE = "https://nfil3d.com";
 const CURRENCY_KEY = "nfil3d_pref_currency_v1";
@@ -197,7 +198,7 @@ export default function Settings() {
       {/* Currency / Language Picker Modal */}
       <Modal visible={picker !== ""} transparent animationType="fade" onRequestClose={() => setPicker("")}>
         <Pressable style={st.backdrop} onPress={() => setPicker("")}>
-          <View style={[st.modalCard, { backgroundColor: c.card }]}>
+          <LiquidGlass style={st.modalCard}>
             <Text style={{ color: c.label, fontSize: 17, fontWeight: "800" }}>
               {picker === "currency" ? "Select Currency" : "Select Language"}
             </Text>
@@ -214,7 +215,7 @@ export default function Settings() {
                 </Pressable>
               );
             })}
-          </View>
+          </LiquidGlass>
         </Pressable>
       </Modal>
 
@@ -222,7 +223,7 @@ export default function Settings() {
       <Modal visible={!!activeLegal} transparent animationType="slide" onRequestClose={() => setLegalKey(null)}>
         <View style={st.backdrop}>
           {activeLegal && (
-            <View style={[st.modalCard, { backgroundColor: c.card }]}>
+            <LiquidGlass style={st.modalCard}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                 <Text style={{ color: c.label, fontSize: 18, fontWeight: "800", flex: 1 }}>{activeLegal.title}</Text>
                 <Pressable onPress={() => setLegalKey(null)} hitSlop={10}>
@@ -239,7 +240,7 @@ export default function Settings() {
               <Pressable style={st.webBtn} onPress={() => Linking.openURL(activeLegal.url)}>
                 <Text style={st.webBtnT}>View Full Policy on nfil3d.com →</Text>
               </Pressable>
-            </View>
+            </LiquidGlass>
           )}
         </View>
       </Modal>

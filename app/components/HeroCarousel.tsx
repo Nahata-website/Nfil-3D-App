@@ -7,6 +7,7 @@ import { useColors } from "../lib/theme";
 import { useStore } from "../lib/store";
 import { useLayout } from "../lib/layout";
 import { HERO, HeroKey } from "./banners";
+import LiquidGlass from "./LiquidGlass";
 
 const SLIDES: { key: HeroKey; route: string; bgDark: string; bgLight: string }[] = [
   { key: "ideas", route: "/shop?cat=filament", bgDark: "#0C1524", bgLight: "#F5F6F8" },
@@ -67,16 +68,18 @@ export default function HeroCarousel() {
           </Pressable>
         ))}
       </ScrollView>
-      <View style={styles.dots}>
-        {SLIDES.map((_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.dot,
-              { backgroundColor: i === idx ? (dark ? "#fff" : "#000") : (dark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)"), width: i === idx ? 18 : 6 },
-            ]}
-          />
-        ))}
+      <View style={styles.dotsWrap} pointerEvents="box-none">
+        <LiquidGlass variant="clear" style={styles.dotsPill}>
+          {SLIDES.map((_, i) => (
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                { backgroundColor: i === idx ? (dark ? "#fff" : "#111") : (dark ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.28)"), width: i === idx ? 18 : 6 },
+              ]}
+            />
+          ))}
+        </LiquidGlass>
       </View>
     </View>
   );
@@ -84,6 +87,7 @@ export default function HeroCarousel() {
 
 const styles = StyleSheet.create({
   track: { borderRadius: 24 },
-  dots: { position: "absolute", bottom: 12, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
+  dotsWrap: { position: "absolute", bottom: 12, left: 0, right: 0, alignItems: "center" },
+  dotsPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
   dot: { height: 6, borderRadius: 3 },
 });

@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { inr, exGst } from "../lib/supabase";
 import { useColors } from "../lib/theme";
 import { useStore, addToCart, setQty, toggleSaveP } from "../lib/store";
+import LiquidGlass from "./LiquidGlass";
 
 export type Product = {
   id: string; name: string; material?: string;
@@ -55,17 +56,19 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
             <Text style={styles.badgeT}>{off}% OFF</Text>
           </View>
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={saved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
-          hitSlop={10}
-          style={({ pressed }) => [styles.heart, pressed && { transform: [{ scale: 0.88 }] }]}
-          onPress={onToggleSave}
-        >
-          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-            <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.heart : "#555"} />
-          </Animated.View>
-        </Pressable>
+        <LiquidGlass variant="clear" style={styles.heart}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={saved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
+            hitSlop={10}
+            style={({ pressed }) => [styles.heartBtn, pressed && { transform: [{ scale: 0.88 }] }]}
+            onPress={onToggleSave}
+          >
+            <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+              <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.heart : "#555"} />
+            </Animated.View>
+          </Pressable>
+        </LiquidGlass>
       </View>
 
       <View style={styles.body}>
@@ -163,13 +166,11 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 6,
     right: 6,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "rgba(20,20,24,0.06)",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
   },
+  heartBtn: { flex: 1, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: 2, gap: 3 },
   subMeta: { fontSize: 10.5, fontWeight: "600" },
   name: { fontWeight: "600", fontSize: 13, lineHeight: 17.5, minHeight: 35 },

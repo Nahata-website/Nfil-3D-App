@@ -55,8 +55,11 @@ export default function LiquidGlass({ children, style, variant = "regular" }: Pr
   const webBackdrop =
     Platform.OS === "web" && !reduceTransparency
       ? ({
-          backdropFilter: variant === "clear" ? "blur(14px) saturate(135%)" : "blur(24px) saturate(145%)",
-          WebkitBackdropFilter: variant === "clear" ? "blur(14px) saturate(135%)" : "blur(24px) saturate(145%)",
+          backdropFilter: variant === "clear" ? "blur(16px) saturate(145%)" : "blur(24px) saturate(155%)",
+          WebkitBackdropFilter: variant === "clear" ? "blur(16px) saturate(145%)" : "blur(24px) saturate(155%)",
+          boxShadow: dark
+            ? "inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 28px rgba(0,0,0,0.28)"
+            : "inset 0 1px 0 rgba(255,255,255,0.75), 0 10px 28px rgba(0,0,0,0.10)",
         } as any)
       : undefined;
 

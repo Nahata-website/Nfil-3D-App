@@ -5,6 +5,7 @@ import { useRouter, Stack } from "expo-router";
 import { inr, exGst } from "../lib/supabase";
 import { useStore, addToCart, setQty, removeLine, exSubtotal, cartCount } from "../lib/store";
 import { useColors } from "../lib/theme";
+import LiquidGlass from "../components/LiquidGlass";
 
 const FREE_EXPRESS_AT = 1999;
 
@@ -170,7 +171,7 @@ export default function Cart() {
               <Text style={{ color: "#F7D347", fontSize: 13, fontWeight: "800" }}>UNDO</Text>
             </Pressable>
           )}
-          <View style={[st.bar, { backgroundColor: c.bg, borderColor: c.sep }]}>
+          <LiquidGlass style={st.bar}>
             <View style={{ maxWidth: 720, width: "100%", alignSelf: "center", gap: 4 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Text style={{ color: c.label2, fontSize: 13 }}>Subtotal ({count} items)</Text>
@@ -194,7 +195,7 @@ export default function Cart() {
                 <Text style={{ color: c.accentFg, fontWeight: "800", fontSize: 16 }}>Proceed to Checkout</Text>
               </Pressable>
             </View>
-          </View>
+          </LiquidGlass>
         </>
       )}
     </View>
@@ -220,6 +221,6 @@ const st = StyleSheet.create({
   qtyPill: { flexDirection: "row", alignItems: "center", borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4, paddingVertical: 2 },
   qStepBtn: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   qn: { fontSize: 13.5, fontWeight: "700", minWidth: 20, textAlign: "center" },
-  bar: { padding: 16, paddingBottom: 28, borderTopWidth: 1 },
+  bar: { padding: 16, paddingBottom: 28, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   cta: { borderRadius: 14, alignItems: "center", paddingVertical: 16 },
 });
