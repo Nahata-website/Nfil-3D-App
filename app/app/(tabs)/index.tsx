@@ -7,7 +7,8 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchCatalog } from "../../lib/catalog";
 import { supabase } from "../../lib/supabase";
-import { useStore, cartCount } from "../../lib/store";
+import { useStore, cartCount, exSubtotal } from "../../lib/store";
+import { inr } from "../../lib/supabase";
 import LiquidGlass from "../../components/LiquidGlass";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
@@ -95,6 +96,7 @@ export default function Home() {
   const router = useRouter();
   const { isTablet, contentW, px, tileW, gridGap } = useLayout();
   const inCart = useStore(cartCount);
+  const cartSub = useStore(exSubtotal);
   const cardW = isTablet ? 188 : Math.min(164, Math.max(136, Math.round((contentW - px * 2 - 12) * 0.44)));
   const [selectedCat, setSelectedCat] = useState<"filament" | "printer">("filament");
   const [products, setProducts] = useState<Product[]>([]);
@@ -351,18 +353,23 @@ export default function Home() {
             <Pressable
               onPress={() => router.push("/cart")}
               style={({ pressed }) => [
-                styles.progressCard,
-                { backgroundColor: c.card, borderColor: "#10B981", borderWidth: 1.5 },
+                styles.liveActivityCard,
+                { borderColor: "rgba(255,255,255,0.14)" },
                 pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 },
               ]}
             >
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={[styles.progressTitle, { color: c.label }]}>Continue Checkout</Text>
-                <Text numberOfLines={1} style={[styles.progressSub, { color: c.label2 }]}>{inCart} {inCart === 1 ? "item" : "items"} waiting in your cart</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={styles.laTag}>LIVE CART · {inCart} {inCart === 1 ? "ITEM" : "ITEMS"}</Text>
+                <Text style={styles.laEta}>{cartSub >= 1999 ? "FREE EXPRESS ✓" : `${inr(Math.max(0, 1999 - cartSub))} to Express`}</Text>
               </View>
-              <View style={[styles.joinPill, { backgroundColor: "#10B981" }]}>
-                <Text style={[styles.joinPillT, { color: "#FFFFFF" }]}>Cart</Text>
-                <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              <View style={styles.laTrack}>
+                <View style={[styles.laFill, { width: `${Math.min(100, Math.round((cartSub / 1999) * 100))}%`, backgroundColor: cartSub >= 1999 ? "#10B981" : "#F7D347" }]} />
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={styles.laSub}>Subtotal {inr(cartSub)} (excl. GST)</Text>
+                <View style={styles.laBtn}>
+                  <Text style={styles.laBtnT}>Checkout →</Text>
+                </View>
               </View>
             </Pressable>
           )}
@@ -570,8 +577,18 @@ const styles = StyleSheet.create({
   startCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#111114", alignItems: "center", justifyContent: "center" },
   progressCard: {
     flexDirection: "row", alignItems: "center", gap: 14,
-    backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14, borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 18, paddingVertical: 15, borderWidth: StyleSheet.hairlineWidth,
   },
+  liveActivityCard: {
+    backgroundColor: "#000000", borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14, borderWidth: 1, gap: 10,
+  },
+  laTag: { color: "#10B981", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.6 },
+  laEta: { color: "rgba(255,255,255,0.72)", fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  laTrack: { height: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.14)", overflow: "hidden" },
+  laFill: { height: "100%", borderRadius: 999 },
+  laSub: { color: "#FFFFFF", fontSize: 13.5, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  laBtn: { backgroundColor: "#F7D347", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  laBtnT: { color: "#111", fontSize: 12, fontWeight: "800" },
   progressIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FF521B", alignItems: "center", justifyContent: "center" },
   progressTitle: { fontSize: 16.5, fontWeight: "700", color: "#111114", letterSpacing: -0.3 },
   progressSub: { fontSize: 12.5, color: "#6C6C70", fontWeight: "500" },

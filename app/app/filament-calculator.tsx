@@ -42,13 +42,13 @@ export default function FilamentCalculatorScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: true, title: "Print Cost Calculator", headerStyle: { backgroundColor: c.bg }, headerTintColor: c.label }} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" }}>
-        <View style={[st.heroCard, { backgroundColor: "#141418" }]}>
-          <Text style={{ color: "#F7D347", fontSize: 12, fontWeight: "800", letterSpacing: 0.6 }}>ESTIMATED PRINT COST</Text>
-          <Text style={{ color: "#fff", fontSize: 34, fontWeight: "900" }}>₹{stats.totalCost.toFixed(2)}</Text>
-          <View style={{ flexDirection: "row", gap: 14, marginTop: 4 }}>
-            <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 12 }}>Material: ₹{stats.materialCost.toFixed(1)}</Text>
-            <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 12 }}>Power: ₹{stats.powerCost.toFixed(1)}</Text>
-            <Text style={{ color: "rgba(255,255,255,0.78)", fontSize: 12 }}>~{stats.meters.toFixed(1)}m (1.75mm)</Text>
+        <View style={[st.heroCard, { backgroundColor: "#000000", borderColor: "rgba(255,255,255,0.14)", borderWidth: 1 }]}>
+          <Text style={{ color: "#F7D347", fontSize: 11, fontWeight: "800", letterSpacing: 0.8 }}>ESTIMATED PRINT COST</Text>
+          <Text style={{ color: "#fff", fontSize: 38, fontWeight: "900", fontVariant: ["tabular-nums"], letterSpacing: -0.8 }}>₹{stats.totalCost.toFixed(2)}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
+            <View style={st.metricPill}><Text style={st.metricT}>Material ₹{stats.materialCost.toFixed(1)}</Text></View>
+            <View style={st.metricPill}><Text style={st.metricT}>Power ₹{stats.powerCost.toFixed(1)}</Text></View>
+            <View style={st.metricPill}><Text style={st.metricT}>~{stats.meters.toFixed(1)}m</Text></View>
           </View>
         </View>
 
@@ -105,7 +105,9 @@ export default function FilamentCalculatorScreen() {
 }
 
 const st = StyleSheet.create({
-  heroCard: { borderRadius: 20, padding: 20, gap: 4 },
+  heroCard: { borderRadius: 24, padding: 20, gap: 4 },
+  metricPill: { backgroundColor: "rgba(255,255,255,0.10)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  metricT: { color: "rgba(255,255,255,0.88)", fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
   hd: { fontSize: 12, fontWeight: "700", letterSpacing: 0.4, marginLeft: 4 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   card: { borderRadius: 16, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },

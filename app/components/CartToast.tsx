@@ -63,7 +63,7 @@ export default function CartToast() {
           <View style={st.check}>
             <Ionicons name="checkmark" size={14} color="#fff" />
           </View>
-          <Text numberOfLines={1} style={[st.txt, { color: dark ? "#FFFFFF" : "#141418" }]}>
+          <Text numberOfLines={1} style={[st.txt, { color: "#FFFFFF" }]}>
             Added <Text style={{ fontWeight: "800" }}>{itemName}</Text>
           </Text>
           <View style={st.cta}>
@@ -79,19 +79,21 @@ export default function CartToast() {
 const st = StyleSheet.create({
   wrap: { position: "absolute", left: 16, right: 16, zIndex: 45 },
   pill: {
-    borderRadius: 20,
+    borderRadius: 999,
+    backgroundColor: "#000000",
+    borderColor: "rgba(255,255,255,0.18)",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 14,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.35,
+    shadowRadius: 18,
+    elevation: 12,
   },
   pillInner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   check: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#10B981", alignItems: "center", justifyContent: "center" },
   txt: { fontSize: 12.5, flex: 1 },

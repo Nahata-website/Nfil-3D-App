@@ -126,13 +126,18 @@ export default function Profile() {
           <>
             <View style={{ flexDirection: "row", gap: 10 }}>
               {([
-                ["Orders", orders, "/orders"],
-                ["N-Coins", pts, "/quiz"],
-                ["Saved", savedCount, "/saved"],
-              ] as const).map(([k, v, to]) => (
+                ["Orders", orders, "/orders", "#34C759", "cube-outline"],
+                ["N-Coins", pts, "/quiz", "#F7D347", "sparkles-outline"],
+                ["Saved", savedCount, "/saved", "#FF2D55", "heart-outline"],
+              ] as const).map(([k, v, to, tint, icon]) => (
                 <Pressable key={k} onPress={() => router.push(to)} style={[s.stat, { backgroundColor: c.card, borderColor: c.sep }]}>
-                  <Text style={{ color: c.label, fontSize: 22, fontWeight: "800" }}>{v}</Text>
-                  <Text style={{ color: c.label2, fontSize: 12 }}>{k}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                    <Text style={{ color: c.label2, fontSize: 11.5, fontWeight: "700" }}>{k.toUpperCase()}</Text>
+                    <View style={[s.statDot, { backgroundColor: `${tint}22` }]}>
+                      <Ionicons name={icon as any} size={13} color={tint} />
+                    </View>
+                  </View>
+                  <Text style={[s.statVal, { color: c.label }]}>{v}</Text>
                 </Pressable>
               ))}
             </View>
@@ -196,10 +201,12 @@ const s = StyleSheet.create({
   avatar: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   cam: { position: "absolute", right: -2, bottom: -2, width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   avatarT: { fontSize: 24, fontWeight: "900", color: "#111" },
-  stat: { flex: 1, alignItems: "center", paddingVertical: 14, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
-  group: { borderRadius: 18, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
+  stat: { flex: 1, padding: 13, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, gap: 6 },
+  statDot: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  statVal: { fontSize: 24, fontWeight: "800", fontVariant: ["tabular-nums"], letterSpacing: -0.5 },
+  group: { borderRadius: 20, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
   secLabel: { fontSize: 15, fontWeight: "700", marginBottom: -10, paddingHorizontal: 4 },
   cell: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
-  icn: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  icn: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   logout: { borderRadius: 14, alignItems: "center", paddingVertical: 15 },
 });
