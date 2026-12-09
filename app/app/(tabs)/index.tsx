@@ -7,6 +7,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchCatalog } from "../../lib/catalog";
 import { supabase } from "../../lib/supabase";
+import { useStore, cartCount } from "../../lib/store";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
@@ -87,6 +88,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { isTablet, contentW, px, tileW, gridGap } = useLayout();
+  const inCart = useStore(cartCount);
   const cardW = isTablet ? 188 : Math.min(164, Math.max(136, Math.round((contentW - px * 2 - 12) * 0.44)));
   const [selectedCat, setSelectedCat] = useState<"filament" | "printer">("filament");
   const [products, setProducts] = useState<Product[]>([]);
@@ -341,6 +343,26 @@ export default function Home() {
             </View>
           </Pressable>
           </Reveal>
+
+          {inCart > 0 && (
+            <Pressable
+              onPress={() => router.push("/cart")}
+              style={({ pressed }) => [
+                styles.progressCard,
+                { backgroundColor: c.card, borderColor: "#10B981", borderWidth: 1.5 },
+                pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 },
+              ]}
+            >
+              <View style={[styles.progressIcon, { backgroundColor: "#10B981" }]}>
+                <Ionicons name="cart" size={20} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[styles.progressTitle, { color: c.label }]}>Continue Checkout</Text>
+                <Text style={[styles.progressSub, { color: c.label2 }]}>{inCart} {inCart === 1 ? "item" : "items"} waiting in your cart</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#10B981" />
+            </Pressable>
+          )}
             </View>
           </View>
 

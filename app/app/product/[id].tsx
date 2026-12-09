@@ -101,6 +101,12 @@ export default function ProductDetail() {
             <Text style={[styles.excl, { color: c.label2 }]}>excl. GST · +18% at checkout</Text>
           </View>
           <Text style={{ color: out ? c.bad : c.good, fontWeight: "600", fontSize: 13 }}>● {out ? "Out of stock" : `${qty} in stock`}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: c.fill }}>
+            <Ionicons name="car-outline" size={16} color={c.label} />
+            <Text style={{ color: c.label, fontSize: 12, fontWeight: "600", flex: 1 }}>
+              Free pan-India delivery in 2–3 business days · Same-day dispatch before 2 PM
+            </Text>
+          </View>
 
           {/* colour swatches */}
           {swatches.length > 1 && (
@@ -170,9 +176,9 @@ export default function ProductDetail() {
           <Text style={{ color: c.label, fontWeight: "800", minWidth: 22, textAlign: "center" }}>{n}</Text>
           <Pressable hitSlop={8} onPress={() => setN(Math.min(qty || 99, n + 1))} style={[styles.qBtn, { backgroundColor: c.card }]}><Ionicons name="add" size={17} color={c.label} /></Pressable>
         </View>
-        <Pressable disabled={out} style={[styles.addBtn, { backgroundColor: c.accent, opacity: out ? 0.4 : 1 }]}
+        <Pressable disabled={out} style={[styles.addBtn, { backgroundColor: added ? "#10B981" : c.accent, opacity: out ? 0.4 : 1 }]}
           onPress={() => { addNow(); setAdded(true); }}>
-          <Text style={{ color: c.accentFg, fontWeight: "800", fontSize: 15 }}>{added ? "Added ✓" : "Add to cart"}</Text>
+          <Text style={{ color: added ? "#fff" : c.accentFg, fontWeight: "800", fontSize: 15 }}>{added ? "Added ✓" : "Add to cart"}</Text>
         </Pressable>
         <Pressable disabled={out} style={[styles.buyBtn, { backgroundColor: c.label, opacity: out ? 0.4 : 1 }]}
           onPress={() => { addNow(); router.push("/cart"); }}>
