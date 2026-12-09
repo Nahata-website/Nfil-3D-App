@@ -278,6 +278,7 @@ export default function Home() {
           </Reveal>
 
           {/* Full-width Crisp White Pill Card */}
+          <View style={{ gap: 12 }}>
           <Reveal delay={140}>
           <Pressable
             style={({ pressed }) => [
@@ -287,34 +288,9 @@ export default function Home() {
             ]}
             onPress={() => router.push("/quiz" as any)}
           >
-            <Animated.View
-              style={{
-                width: 46,
-                height: 46,
-                alignItems: "center",
-                justifyContent: "center",
-                transform: [
-                  { scale: coinScale },
-                  { rotateY: coinSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) },
-                ],
-              }}
-            >
-              <Svg width={46} height={46} viewBox="0 0 100 100" fill="none">
-                <Circle cx={50} cy={50} r={48} fill="#FFCA3A" />
-                <Circle cx={50} cy={50} r={36} fill="#C47600" />
-                <Path
-                  d="M50 26.5L56.8 40.3L72 42.5L61 53.2L63.6 68.3L50 61.2L36.4 68.3L39 53.2L28 42.5L43.2 40.3L50 26.5Z"
-                  fill="#FFCA3A"
-                  stroke="#FFCA3A"
-                  strokeWidth={4}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              </Svg>
-            </Animated.View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: 3 }}>
               <Text style={[styles.progressTitle, { color: c.label }]}>Filament Quiz</Text>
-              <Text style={[styles.progressSub, { color: c.label2 }]}>5 questions · Earn rewards</Text>
+              <Text numberOfLines={1} style={[styles.progressSub, { color: c.label2 }]}>5 questions · Earn rewards</Text>
             </View>
             <GlowGoButton label="Go" />
           </Pressable>
@@ -330,16 +306,13 @@ export default function Home() {
             ]}
             onPress={() => router.push("/(tabs)/community" as any)}
           >
-            <View style={[styles.progressIcon, { backgroundColor: "#FF521B" }]}>
-              <Ionicons name="trophy" size={22} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: 3 }}>
               <Text style={[styles.progressTitle, { color: c.label }]}>Print India Challenge</Text>
-              <Text style={[styles.progressSub, { color: c.label2 }]}>₹1,10,100 prizes · #NFil3DPIC2026</Text>
+              <Text numberOfLines={1} style={[styles.progressSub, { color: c.label2 }]}>₹1,10,100 prizes · #NFil3DPIC2026</Text>
             </View>
             <View style={styles.joinPill}>
               <Text style={styles.joinPillT}>Join</Text>
-              <Ionicons name="arrow-forward" size={13} color="#141418" />
+              <Ionicons name="arrow-forward" size={14} color="#141418" />
             </View>
           </Pressable>
           </Reveal>
@@ -353,16 +326,17 @@ export default function Home() {
                 pressed && { transform: [{ scale: 0.98 }], opacity: 0.94 },
               ]}
             >
-              <View style={[styles.progressIcon, { backgroundColor: "#10B981" }]}>
-                <Ionicons name="cart" size={20} color="#FFFFFF" />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[styles.progressTitle, { color: c.label }]}>Continue Checkout</Text>
-                <Text style={[styles.progressSub, { color: c.label2 }]}>{inCart} {inCart === 1 ? "item" : "items"} waiting in your cart</Text>
+                <Text numberOfLines={1} style={[styles.progressSub, { color: c.label2 }]}>{inCart} {inCart === 1 ? "item" : "items"} waiting in your cart</Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#10B981" />
+              <View style={[styles.joinPill, { backgroundColor: "#10B981" }]}>
+                <Text style={[styles.joinPillT, { color: "#FFFFFF" }]}>Cart</Text>
+                <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+              </View>
             </Pressable>
           )}
+          </View>
             </View>
           </View>
 
@@ -561,21 +535,21 @@ const styles = StyleSheet.create({
   startCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#111114", alignItems: "center", justifyContent: "center" },
   progressCard: {
     flexDirection: "row", alignItems: "center", gap: 14,
-    backgroundColor: "#FFFFFF", borderRadius: 28, padding: 14, borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: "#FFFFFF", borderRadius: 24, paddingHorizontal: 18, paddingVertical: 14, borderWidth: StyleSheet.hairlineWidth,
   },
   progressIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FF521B", alignItems: "center", justifyContent: "center" },
-  progressTitle: { fontSize: 16, fontWeight: "700", color: "#111114", letterSpacing: -0.3 },
-  progressSub: { fontSize: 12, color: "#6C6C70", fontWeight: "500" },
+  progressTitle: { fontSize: 16.5, fontWeight: "700", color: "#111114", letterSpacing: -0.3 },
+  progressSub: { fontSize: 12.5, color: "#6C6C70", fontWeight: "500" },
   ringBadge: {
     width: 48, height: 48, borderRadius: 24, borderWidth: 3.5, borderColor: "#FF521B",
     alignItems: "center", justifyContent: "center",
   },
   ringBadgeT: { fontSize: 12, fontWeight: "800", color: "#111114" },
   joinPill: {
-    flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "#F7D347", borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8,
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "#F7D347", borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10,
   },
-  joinPillT: { fontSize: 12.5, fontWeight: "800", color: "#141418" },
+  joinPillT: { fontSize: 13, fontWeight: "800", color: "#141418" },
   liveBadge: {
     flexDirection: "row", alignItems: "center", gap: 6,
     backgroundColor: "rgba(255,82,27,0.14)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4,
