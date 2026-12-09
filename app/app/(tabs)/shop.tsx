@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
+import LiquidGlass from "../../components/LiquidGlass";
 import ProductCard, { Product } from "../../components/ProductCard";
 import { ProductGridSkeleton } from "../../components/Skeleton";
 import { SHOP_CATS, ShopCat, fetchCatalog, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
@@ -217,14 +218,16 @@ export default function Shop() {
         />
       )}
       {showTop && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Scroll to top"
-          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
-          style={[styles.topBtn, { backgroundColor: c.label }]}
-        >
-          <Ionicons name="arrow-up" size={18} color={c.bg} />
-        </Pressable>
+        <LiquidGlass style={styles.topBtnWrap}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Scroll to top"
+            onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+            style={styles.topBtn}
+          >
+            <Ionicons name="arrow-up" size={18} color={c.label} />
+          </Pressable>
+        </LiquidGlass>
       )}
     </View>
   );
@@ -240,5 +243,6 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   miniChip: { height: 30, paddingHorizontal: 11, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   resetBtn: { marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
-  topBtn: { position: "absolute", right: 18, bottom: 92, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 6 },
+  topBtnWrap: { position: "absolute", right: 18, bottom: 92, width: 44, height: 44, borderRadius: 22, shadowColor: "#000", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.2, shadowRadius: 10, elevation: 6 },
+  topBtn: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsDark } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import CartToast from "../../components/CartToast";
+import LiquidGlass from "../../components/LiquidGlass";
 
 const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> = {
   index: { active: "home", inactive: "home-outline", label: "Home" },
@@ -48,8 +49,6 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
     });
   }, [state.index, tabW, slideX, scales]);
 
-  const dockBg = dark ? "#1A1A20" : "#FFFFFF";
-  const dockBorder = dark ? "#2C2C34" : "#E5E5EA";
   const activeCircleBg = dark ? "#F7D347" : "#141418";
   const activeIconColor = dark ? "#141418" : "#F7D347";
   const inactiveIconColor = dark ? "#E5E5EA" : "#141418";
@@ -59,8 +58,8 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
       pointerEvents="box-none"
       style={[st.wrap, { bottom: Math.max(insets.bottom, 12) }]}
     >
-      <View
-        style={[st.dock, { maxWidth: dockMaxW, width: "100%", alignSelf: "center", backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: dockBorder }]}
+      <LiquidGlass
+        style={[st.dock, { maxWidth: dockMaxW, width: "100%", alignSelf: "center" }]}
       >
         <View style={st.innerRow} onLayout={(e) => setInnerW(e.nativeEvent.layout.width)}>
           {/* Sliding circular active pill */}
@@ -108,7 +107,7 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
             );
           })}
         </View>
-      </View>
+      </LiquidGlass>
     </View>
   );
 }

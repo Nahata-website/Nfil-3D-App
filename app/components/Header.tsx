@@ -10,6 +10,7 @@ import { useColors, useIsDark } from "../lib/theme";
 import { useStore, cartCount, toggleTheme } from "../lib/store";
 import { useLayout } from "../lib/layout";
 import { LOGO, LOGO_ASPECT } from "./banners";
+import LiquidGlass from "./LiquidGlass";
 
 export default function Header({ title }: { title?: string }) {
   const c = useColors();
@@ -21,7 +22,7 @@ export default function Header({ title }: { title?: string }) {
   const theme = useStore((s) => s.theme);
   const dockBg = dark ? "#1A1A20" : "#FFFFFF";
   const iconFg = dark ? "#F2F2F4" : "#141418";
-  const btnBg = dark ? "rgba(255,255,255,0.09)" : "rgba(20,20,22,0.06)";
+  const btnBg = dark ? "rgba(255,255,255,0.11)" : "rgba(20,20,22,0.06)";
 
   const spin = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
@@ -68,7 +69,7 @@ export default function Header({ title }: { title?: string }) {
 
   return (
     <View pointerEvents="box-none" style={[styles.outer, { top: insets.top + 8 }]}>
-      <View style={[styles.dock, { maxWidth: contentW, width: "100%", alignSelf: "center", backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.sep }]}>
+      <LiquidGlass style={[styles.dock, { maxWidth: contentW, width: "100%", alignSelf: "center" }]}>
         <Pressable onPress={() => router.push("/(tabs)")} hitSlop={8} accessibilityRole="button" accessibilityLabel="NFIL3D Home" style={styles.brandBtn}>
           <Image source={dark ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" accessibilityLabel="NFIL3D" />
           {title ? (
@@ -134,7 +135,7 @@ export default function Header({ title }: { title?: string }) {
             )}
           </Pressable>
         </View>
-      </View>
+      </LiquidGlass>
     </View>
   );
 }
