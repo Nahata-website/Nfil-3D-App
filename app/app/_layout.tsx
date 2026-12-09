@@ -35,18 +35,20 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (ready && fontsLoaded) SplashScreen.hideAsync().catch(() => {});
+    if (ready && (Platform.OS === "web" || fontsLoaded)) SplashScreen.hideAsync().catch(() => {});
   }, [ready, fontsLoaded]);
+
+  const canRender = ready && (Platform.OS === "web" || fontsLoaded);
 
   useEffect(() => {
     // Wait until the navigator is rendered; redirecting earlier crashes expo-router.
-    if (!ready || !fontsLoaded) return;
+    if (!canRender) return;
     const inAuth = segments[0] === "login";
     const account = !!session && !session.user.is_anonymous;
     if (!session && !inAuth) router.replace("/login");
     // Guests may open Sign in from Profile; only real accounts are sent away from it.
     else if (account && inAuth) router.replace("/(tabs)");
-  }, [session, ready, fontsLoaded, segments]);
+  }, [session, canRender, segments]);
 
   // Sign-in reminder for guests (anonymous sessions).
   const guest = !!session && !!session.user.is_anonymous;
@@ -89,7 +91,7 @@ export default function RootLayout() {
     Animated.timing(fade, { toValue: 0, duration: 360, useNativeDriver: true }).start();
   }, [theme, fade]);
 
-  if (!fontsLoaded || !ready) return null;
+  if (!canRender) return null;
 
   return (
     <View style={{ flex: 1 }}>
