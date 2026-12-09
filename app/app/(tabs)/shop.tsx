@@ -8,7 +8,7 @@ import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import ProductCard, { Product } from "../../components/ProductCard";
-import { SHOP_CATS, ShopCat, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
+import { SHOP_CATS, ShopCat, fetchCatalog, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
 
 const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
 
@@ -28,22 +28,24 @@ export default function Shop() {
   useEffect(() => { if (isShopCat(params.cat)) { setCat(params.cat); setMat("All"); } }, [params.cat]);
 
   useEffect(() => {
-    (async () => {
-      const { data: p } = await supabase
-        .from("products")
-        .select("id,name,material,price,regular_price,image_url,category")
-        .order("name");
-      const { data: s } = await supabase.from("stock").select("product_id,quantity");
-      // Only filaments, 3D printers and 3D pens belong in the Shop.
-      setProducts(((p as any[]) ?? []).filter((x) => shopCategory(x) !== null));
-      setStock(Object.fromEntries((s ?? []).map((r: any) => [r.product_id, r.quantity])));
+    let alive = true;
+    fetchCatalog((cached) => {
+      if (!alive) return;
+      setProducts(cached.products.filter((x) => shopCategory(x) !== null));
+      setStock(cached.stock);
       setLoading(false);
-    })();
+    }).then((fresh) => {
+      if (!alive) return;
+      // Only filaments, 3D printers and 3D pens belong in the Shop.
+      setProducts(fresh.products.filter((x) => shopCategory(x) !== null));
+      setStock(fresh.stock);
+      setLoading(false);
+    });
     const ch = supabase.channel("stock")
       .on("postgres_changes", { event: "*", schema: "public", table: "stock" },
         (payload: any) => setStock((prev) => ({ ...prev, [payload.new.product_id]: payload.new.quantity })))
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { alive = false; supabase.removeChannel(ch); };
   }, []);
 
   const list = useMemo(() => {
@@ -74,6 +76,10 @@ export default function Shop() {
           data={list}
           numColumns={cols}
           keyExtractor={(p) => p.id}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews
           columnWrapperStyle={{ gap: gridGap, paddingHorizontal: px }}
           contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, rowGap: 20, maxWidth: contentW, width: "100%", alignSelf: "center" }}
           showsVerticalScrollIndicator={false}

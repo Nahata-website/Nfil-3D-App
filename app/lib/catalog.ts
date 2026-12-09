@@ -1,3 +1,6 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "./supabase";
+
 // Where each catalog item belongs in the app.
 // The website files many filaments under ranges like "Premium HS PLA+" or
 // "PETG Clear Series", and 3D pen refill packs under filaments, so items are
@@ -44,4 +47,63 @@ export function pinRank(p: { name: string; category?: string | null }): number {
   if (shopCategory(p) !== "printer") return PINNED_PRINTERS.length;
   const i = PINNED_PRINTERS.findIndex((re) => re.test(p.name.trim()));
   return i === -1 ? PINNED_PRINTERS.length : i;
+}
+
+export type CatalogSnapshot = {
+  products: any[];
+  stock: Record<string, number>;
+};
+
+const CATALOG_CACHE_KEY = "nfil3d_catalog_cache_v1";
+const CATALOG_TTL_MS = 60_000;
+let memCatalog: CatalogSnapshot | null = null;
+let memAt = 0;
+let inflightCatalog: Promise<CatalogSnapshot> | null = null;
+
+/**
+ * Loads products & stock in parallel with in-flight deduplication and
+ * stale-while-revalidate caching so Home and Shop never double-fetch.
+ */
+export async function fetchCatalog(onStale?: (snap: CatalogSnapshot) => void): Promise<CatalogSnapshot> {
+  if (memCatalog) {
+    onStale?.(memCatalog);
+    if (Date.now() - memAt < CATALOG_TTL_MS) return memCatalog;
+  } else {
+    try {
+      const raw = await AsyncStorage.getItem(CATALOG_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CatalogSnapshot;
+        if (parsed?.products?.length) {
+          memCatalog = parsed;
+          onStale?.(parsed);
+        }
+      }
+    } catch {}
+  }
+
+  if (!inflightCatalog) {
+    inflightCatalog = (async () => {
+      try {
+        const [{ data: p }, { data: s }] = await Promise.all([
+          supabase
+            .from("products")
+            .select("id,name,material,price,regular_price,image_url,category")
+            .order("name"),
+          supabase.from("stock").select("product_id,quantity"),
+        ]);
+        const snap: CatalogSnapshot = {
+          products: (p as any[]) ?? memCatalog?.products ?? [],
+          stock: s ? Object.fromEntries(s.map((r: any) => [r.product_id, r.quantity])) : memCatalog?.stock ?? {},
+        };
+        memCatalog = snap;
+        memAt = Date.now();
+        AsyncStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(snap)).catch(() => {});
+        return snap;
+      } finally {
+        inflightCatalog = null;
+      }
+    })();
+  }
+
+  return inflightCatalog;
 }

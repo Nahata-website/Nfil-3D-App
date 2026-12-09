@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { fetchCatalog } from "../../lib/catalog";
 import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
@@ -142,16 +143,19 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    (async () => {
-      const { data: p } = await supabase
-        .from("products")
-        .select("id,name,material,price,regular_price,image_url,category")
-        .order("name");
-      const { data: s } = await supabase.from("stock").select("product_id,quantity");
-      setProducts((p as any) ?? []);
-      setStock(Object.fromEntries((s ?? []).map((r: any) => [r.product_id, r.quantity])));
+    let alive = true;
+    fetchCatalog((cached) => {
+      if (!alive) return;
+      setProducts(cached.products);
+      setStock(cached.stock);
       setLoading(false);
-    })();
+    }).then((fresh) => {
+      if (!alive) return;
+      setProducts(fresh.products);
+      setStock(fresh.stock);
+      setLoading(false);
+    });
+    return () => { alive = false; };
   }, []);
 
   const topSelling = products
