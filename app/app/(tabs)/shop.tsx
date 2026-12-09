@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, FlatList, Pressable, TextInput, StyleSheet } from "react-native";
+import { View, Text, FlatList, Pressable, TextInput, RefreshControl, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
@@ -27,6 +27,7 @@ export default function Shop() {
   const [sortBy, setSortBy] = useState<SortBy>("featured");
   const [inStockOnly, setInStockOnly] = useState(false);
   const [showTop, setShowTop] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const listRef = useRef<FlatList>(null);
   const [loading, setLoading] = useState(true);
 
@@ -100,6 +101,20 @@ export default function Shop() {
           removeClippedSubviews
           onScroll={(e) => setShowTop(e.nativeEvent.contentOffset.y > 420)}
           scrollEventThrottle={100}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={c.label}
+              onRefresh={() => {
+                setRefreshing(true);
+                fetchCatalog(undefined, true).then((fresh) => {
+                  setProducts(fresh.products.filter((x) => shopCategory(x) !== null));
+                  setStock(fresh.stock);
+                  setRefreshing(false);
+                }).catch(() => setRefreshing(false));
+              }}
+            />
+          }
           columnWrapperStyle={{ gap: gridGap, paddingHorizontal: px }}
           contentContainerStyle={{ paddingTop: insets.top + HEADER_H + 14, paddingBottom: 96, rowGap: 20, maxWidth: contentW, width: "100%", alignSelf: "center" }}
           showsVerticalScrollIndicator={false}

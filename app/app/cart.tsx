@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, Image, Pressable, FlatList, StyleSheet } from "react-native";
+import { View, Text, Image, Pressable, FlatList, TextInput, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, Stack } from "expo-router";
 import { inr, exGst } from "../lib/supabase";
@@ -15,11 +15,41 @@ export default function Cart() {
   const sub = useStore(exSubtotal);
   const count = useStore(cartCount);
   const [removed, setRemoved] = useState<any>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+  const [promoMsg, setPromoMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const gst = Math.round(sub * 0.18);
-  const total = sub + gst;
+  const discount =
+    appliedPromo === "NFIL10"
+      ? Math.round(sub * 0.1)
+      : appliedPromo === "PRINT200" && sub >= 1500
+        ? 200
+        : 0;
+  const discountedSub = Math.max(0, sub - discount);
+  const gst = Math.round(discountedSub * 0.18);
+  const total = discountedSub + gst;
   const pct = Math.min(100, Math.round((sub / FREE_EXPRESS_AT) * 100));
   const remaining = Math.max(0, FREE_EXPRESS_AT - sub);
+
+  const applyPromo = (codeRaw?: string) => {
+    const code = (codeRaw ?? promoInput).trim().toUpperCase();
+    if (!code) return;
+    if (code === "NFIL10") {
+      setAppliedPromo("NFIL10");
+      setPromoInput("NFIL10");
+      setPromoMsg({ text: "NFIL10 applied — 10% off!", ok: true });
+    } else if (code === "PRINT200") {
+      if (sub < 1500) {
+        setPromoMsg({ text: "PRINT200 requires ₹1,500+ subtotal.", ok: false });
+      } else {
+        setAppliedPromo("PRINT200");
+        setPromoInput("PRINT200");
+        setPromoMsg({ text: "PRINT200 applied — ₹200 off!", ok: true });
+      }
+    } else {
+      setPromoMsg({ text: "Invalid code. Try NFIL10 or PRINT200.", ok: false });
+    }
+  };
 
   const handleRemove = (item: any) => {
     setRemoved(item);
@@ -70,6 +100,43 @@ export default function Cart() {
                 </View>
               </View>
             }
+            ListFooterComponent={
+              <View style={[st.promoCard, { backgroundColor: c.card, borderColor: c.sep }]}>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                  <Text style={{ color: c.label, fontSize: 13, fontWeight: "700" }}>Have a promo code?</Text>
+                  {!appliedPromo && (
+                    <Pressable onPress={() => applyPromo("NFIL10")} style={[st.quickTag, { backgroundColor: c.fill }]}>
+                      <Text style={{ color: c.label, fontSize: 11, fontWeight: "700" }}>Use NFIL10</Text>
+                    </Pressable>
+                  )}
+                </View>
+                <View style={st.promoRow}>
+                  <TextInput
+                    value={promoInput}
+                    onChangeText={(t) => { setPromoInput(t); setPromoMsg(null); }}
+                    placeholder="Enter NFIL10 or PRINT200"
+                    placeholderTextColor={c.label2}
+                    autoCapitalize="characters"
+                    style={[st.promoIn, { color: c.label, backgroundColor: c.fill }]}
+                  />
+                  {appliedPromo ? (
+                    <Pressable
+                      onPress={() => { setAppliedPromo(null); setPromoInput(""); setPromoMsg(null); }}
+                      style={[st.promoBtn, { backgroundColor: c.fill }]}
+                    >
+                      <Text style={{ color: c.bad, fontWeight: "800", fontSize: 12 }}>Remove</Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable onPress={() => applyPromo()} style={[st.promoBtn, { backgroundColor: c.accent }]}>
+                      <Text style={{ color: "#111", fontWeight: "800", fontSize: 12 }}>Apply</Text>
+                    </Pressable>
+                  )}
+                </View>
+                {promoMsg && (
+                  <Text style={{ color: promoMsg.ok ? "#10B981" : c.bad, fontSize: 12, fontWeight: "600" }}>{promoMsg.text}</Text>
+                )}
+              </View>
+            }
             renderItem={({ item }) => (
               <View style={[st.row, { backgroundColor: c.card, borderColor: c.sep }]}>
                 <View style={[st.ph, { backgroundColor: c.ph }]}>
@@ -101,6 +168,12 @@ export default function Cart() {
                 <Text style={{ color: c.label2, fontSize: 13 }}>Subtotal ({count} items)</Text>
                 <Text style={{ color: c.label, fontWeight: "600", fontSize: 13 }}>{inr(sub)}</Text>
               </View>
+              {discount > 0 && (
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <Text style={{ color: "#10B981", fontSize: 13, fontWeight: "600" }}>Promo ({appliedPromo})</Text>
+                  <Text style={{ color: "#10B981", fontWeight: "700", fontSize: 13 }}>−{inr(discount)}</Text>
+                </View>
+              )}
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Text style={{ color: c.label2, fontSize: 13 }}>Est. GST (18%)</Text>
                 <Text style={{ color: c.label, fontWeight: "600", fontSize: 13 }}>{inr(gst)}</Text>
@@ -127,6 +200,11 @@ const st = StyleSheet.create({
   fill: { height: "100%", borderRadius: 999 },
   undoPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   undoBar: { marginHorizontal: 16, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 10 },
+  promoCard: { padding: 13, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, gap: 9 },
+  quickTag: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
+  promoIn: { flex: 1, height: 38, borderRadius: 10, paddingHorizontal: 11, fontSize: 13, fontWeight: "600" },
+  promoBtn: { height: 38, paddingHorizontal: 14, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },
   ph: { width: 72, height: 72, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   name: { fontWeight: "600", fontSize: 13 },

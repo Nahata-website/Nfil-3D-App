@@ -64,11 +64,11 @@ let inflightCatalog: Promise<CatalogSnapshot> | null = null;
  * Loads products & stock in parallel with in-flight deduplication and
  * stale-while-revalidate caching so Home and Shop never double-fetch.
  */
-export async function fetchCatalog(onStale?: (snap: CatalogSnapshot) => void): Promise<CatalogSnapshot> {
-  if (memCatalog) {
+export async function fetchCatalog(onStale?: (snap: CatalogSnapshot) => void, force = false): Promise<CatalogSnapshot> {
+  if (!force && memCatalog) {
     onStale?.(memCatalog);
     if (Date.now() - memAt < CATALOG_TTL_MS) return memCatalog;
-  } else {
+  } else if (!force) {
     try {
       const raw = await AsyncStorage.getItem(CATALOG_CACHE_KEY);
       if (raw) {

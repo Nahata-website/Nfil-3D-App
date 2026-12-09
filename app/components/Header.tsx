@@ -1,6 +1,7 @@
 // Floating pill-dock app header — matches the bottom FloatingPillDock style.
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, View, Pressable, StyleSheet, Text } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,6 +28,14 @@ export default function Header({ title }: { title?: string }) {
   const badgePop = useRef(new Animated.Value(1)).current;
   const firstRender = useRef(true);
   const prevCount = useRef(count);
+
+  const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
+
+  useEffect(() => {
+    AsyncStorage.getItem("nfil3d_notif_seen_v1")
+      .then((v) => { if (v === "1") setHasUnreadNotif(false); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (count > prevCount.current) {
@@ -100,10 +109,15 @@ export default function Header({ title }: { title?: string }) {
             accessibilityRole="button"
             accessibilityLabel="Notifications"
             hitSlop={6}
-            onPress={() => router.push("/notifications")}
+            onPress={() => {
+              setHasUnreadNotif(false);
+              AsyncStorage.setItem("nfil3d_notif_seen_v1", "1").catch(() => {});
+              router.push("/notifications");
+            }}
             style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg }, pressed && { transform: [{ scale: 0.9 }], backgroundColor: "rgba(247,211,71,0.35)" }]}
           >
             <Ionicons name="notifications-outline" size={19} color={iconFg} />
+            {hasUnreadNotif && <View style={[styles.notifDot, { borderColor: dockBg }]} />}
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -180,4 +194,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeT: { color: "#111", fontSize: 10, fontWeight: "800" },
+  notifDot: {
+    position: "absolute",
+    top: 7,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#FF521B",
+    borderWidth: 1.5,
+  },
 });

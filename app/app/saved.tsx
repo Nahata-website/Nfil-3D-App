@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
 import { useColors } from "../lib/theme";
-import { useStore, toggleSaved, addToCart, clearSaved } from "../lib/store";
+import { useStore, toggleSaveP, addToCart, clearSaved } from "../lib/store";
 import { fetchCatalog } from "../lib/catalog";
 import { Product } from "../components/ProductCard";
 
@@ -36,7 +36,7 @@ export default function SavedScreen() {
   const items = products.filter((p) => savedIds.includes(p.id));
 
   const onAdd = (p: Product) => {
-    addToCart({ id: p.id, name: p.name, price: p.price, image: p.image_url ?? undefined });
+    addToCart({ id: p.id, name: p.name, price: p.price, image_url: p.image_url });
     setAddedId(p.id);
     setTimeout(() => setAddedId((cur) => (cur === p.id ? null : cur)), 1200);
   };
@@ -96,7 +96,7 @@ export default function SavedScreen() {
                       </Text>
                     </Pressable>
                     <Pressable
-                      onPress={() => toggleSaved("P", item.id)}
+                      onPress={() => toggleSaveP(item.id)}
                       hitSlop={8}
                       accessibilityLabel="Remove from saved"
                       style={[st.rmBtn, { backgroundColor: c.fill }]}
