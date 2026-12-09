@@ -125,11 +125,15 @@ export default function Profile() {
         ) : (
           <>
             <View style={{ flexDirection: "row", gap: 10 }}>
-              {[["Orders", orders], ["N-Coins", pts], ["Saved", savedCount]].map(([k, v]) => (
-                <View key={k as string} style={[s.stat, { backgroundColor: c.card, borderColor: c.sep }]}>
-                  <Text style={{ color: c.label, fontSize: 22, fontWeight: "800" }}>{v as number}</Text>
+              {([
+                ["Orders", orders, "/orders"],
+                ["N-Coins", pts, "/quiz"],
+                ["Saved", savedCount, "/saved"],
+              ] as const).map(([k, v, to]) => (
+                <Pressable key={k} onPress={() => router.push(to)} style={[s.stat, { backgroundColor: c.card, borderColor: c.sep }]}>
+                  <Text style={{ color: c.label, fontSize: 22, fontWeight: "800" }}>{v}</Text>
                   <Text style={{ color: c.label2, fontSize: 12 }}>{k}</Text>
-                </View>
+                </Pressable>
               ))}
             </View>
           </>
@@ -140,12 +144,12 @@ export default function Profile() {
           {guest && <Cell first icon="person-outline" label="Sign in" color="#141416" onPress={() => router.push("/login")} />}
           <Cell first={!guest} icon="cart-outline" label="Cart" color="#F7D347" hint={cart.reduce((a, b) => a + b.qty, 0) || undefined} onPress={() => router.push("/cart")} />
           <Cell icon="cube-outline" label="My orders" color="#34C759" hint={orders} onPress={() => router.push("/orders")} />
-          <Cell icon="card-outline" label="Payment & UPI" color="#5856D6" hint="PayU / COD" onPress={() => router.push("/checkout")} />
+          <Cell icon="card-outline" label="Payment & UPI" color="#5856D6" hint="UPI / COD" onPress={() => router.push("/payment-methods")} />
           <Cell icon="location-outline" label="Addresses" color="#007AFF" onPress={() => router.push("/address")} />
           <Cell icon="grid-outline" label="Categories" color="#FF9500" hint="3" onPress={() => router.push("/(tabs)/shop")} />
           <Cell icon="cash-outline" label="Main Currency" color="#12A594" hint="INR ₹" onPress={() => router.push("/settings")} />
           <Cell icon="trophy-outline" label="Rewards and quiz" color="#F7D347" onPress={() => router.push("/quiz")} />
-          <Cell icon="heart-outline" label="Saved" color="#FF2D55" hint={savedCount} onPress={() => router.push("/(tabs)/shop")} />
+          <Cell icon="heart-outline" label="Saved" color="#FF2D55" hint={savedCount} onPress={() => router.push("/saved")} />
         </View>
 
         <Text style={[s.secLabel, { color: c.label }]}>Preferences</Text>
@@ -153,6 +157,13 @@ export default function Profile() {
           <Cell first icon="contrast-outline" label="Theme" color="#141416" hint={dark ? "Dark Mode" : "Light Mode"} onPress={toggleTheme} />
           <Cell icon="notifications-outline" label="Notifications" color="#30B0C7" onPress={() => router.push("/notifications")} />
           <Cell icon="settings-outline" label="App settings" color="#8E8E93" onPress={() => router.push("/settings")} />
+        </View>
+
+        <Text style={[s.secLabel, { color: c.label }]}>Tools & Support</Text>
+        <View style={[s.group, { backgroundColor: c.card, borderColor: c.sep }]}>
+          <Cell first icon="calculator-outline" label="Print Cost Calculator" color="#F59E0B" onPress={() => router.push("/filament-calculator")} />
+          <Cell icon="help-buoy-outline" label="Help & Support" color="#0A84FF" onPress={() => router.push("/support")} />
+          <Cell icon="information-circle-outline" label="About NFIL3D" color="#5856D6" hint="v1.0.0" onPress={() => router.push("/about")} />
         </View>
 
         <Text style={[s.secLabel, { color: c.label }]}>Data Management</Text>

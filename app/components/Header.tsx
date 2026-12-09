@@ -50,7 +50,9 @@ export default function Header({ title }: { title?: string }) {
   return (
     <View pointerEvents="box-none" style={[styles.outer, { top: insets.top + 8 }]}>
       <View style={[styles.dock, { maxWidth: contentW, width: "100%", alignSelf: "center", backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.sep }]}>
-        <Image source={dark ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" accessibilityLabel="NFIL3D" />
+        <Pressable onPress={() => router.push("/(tabs)")} hitSlop={8} accessibilityRole="button" accessibilityLabel="NFIL3D Home">
+          <Image source={dark ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" accessibilityLabel="NFIL3D" />
+        </Pressable>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"

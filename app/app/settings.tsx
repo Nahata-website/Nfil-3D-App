@@ -135,6 +135,8 @@ export default function Settings() {
         <Section title="ACCOUNT">
           <Row icon="person-circle-outline" color="#0A84FF" label="Edit profile" onPress={() => router.push("/edit-profile")} />
           <Row icon="location-outline" color="#30B0C7" label="Delivery address" onPress={() => router.push("/address")} />
+          <Row icon="card-outline" color="#5856D6" label="Payment & UPI" onPress={() => router.push("/payment-methods")} />
+          <Row icon="heart-outline" color="#FF2D55" label="Saved items" hint={`${savedItems}`} onPress={() => router.push("/saved")} />
           <Row last icon="cube-outline" color="#34C759" label="My orders" onPress={() => router.push(signedIn ? "/orders" : "/login")} />
         </Section>
 
@@ -174,9 +176,10 @@ export default function Settings() {
           <Row last icon="trophy-outline" color="#FF521B" label="Challenge rules (#NFil3DPIC2026)" onPress={() => setLegalKey("challenge")} />
         </Section>
 
-        <Section title="SUPPORT & ABOUT">
-          <Row icon="help-buoy-outline" color="#0A84FF" label="Help and support" onPress={() => Linking.openURL(`${SITE}/support-2/`)} />
-          <Row last icon="information-circle-outline" color="#8E8E93" label="App version" hint="1.0.0" />
+        <Section title="TOOLS & SUPPORT">
+          <Row icon="calculator-outline" color="#F59E0B" label="Print cost calculator" onPress={() => router.push("/filament-calculator")} />
+          <Row icon="help-buoy-outline" color="#0A84FF" label="Help and support" onPress={() => router.push("/support")} />
+          <Row last icon="information-circle-outline" color="#8E8E93" label="About & app version" hint="1.0.0" onPress={() => router.push("/about")} />
         </Section>
 
         {signedIn ? (
