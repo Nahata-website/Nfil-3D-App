@@ -462,7 +462,7 @@ export default function CommunityTab() {
                   st.interestBtn,
                   {
                     backgroundColor: reg.interested ? "#10B981" : c.card,
-                    borderColor: reg.interested ? "#10B981" : c.border,
+                    borderColor: reg.interested ? "#10B981" : c.sep,
                   },
                 ]}
               >
@@ -538,7 +538,7 @@ export default function CommunityTab() {
 
             {/* Slide 2: 50% Judges + 50% Audience Vote */}
             <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={LOGIN_SLIDES[0].image} style={st.heroImg} contentFit="cover" />
+              <Image source={require("../../assets/banners/login-printers-studio2.webp")} style={st.heroImg} contentFit="cover" />
               <View style={st.heroOverlay} />
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
@@ -564,7 +564,7 @@ export default function CommunityTab() {
 
             {/* Slide 3: Weekly Top 10 & Story Rewards */}
             <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={HERO.design.dark} style={st.heroImg} contentFit="cover" />
+              <Image source={require("../../assets/banners/login-pens-studio.webp")} style={st.heroImg} contentFit="cover" contentPosition="top" />
               <View style={st.heroOverlay} />
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
@@ -590,7 +590,7 @@ export default function CommunityTab() {
 
             {/* Slide 4: Spool Proof & 1,000+ Entries */}
             <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={HERO.ideas.dark} style={st.heroImg} contentFit="cover" />
+              <Image source={HERO.printers.light} style={st.heroImg} contentFit="cover" />
               <View style={st.heroOverlay} />
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
@@ -625,7 +625,7 @@ export default function CommunityTab() {
                   st.dot,
                   {
                     width: heroIdx === i ? 18 : 6,
-                    backgroundColor: heroIdx === i ? "#F7D347" : c.border,
+                    backgroundColor: heroIdx === i ? "#F7D347" : c.sep,
                   },
                 ]}
               />
@@ -633,12 +633,8 @@ export default function CommunityTab() {
           </View>
         </View>
 
-        {/* Sub-tabs (scrollable with clean padding) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={st.subTabRow}
-        >
+        {/* Segmented Sub-tabs (clean Common Region track) */}
+        <View style={[st.segTrack, { backgroundColor: c.fill }]}>
           {(["Feed", "Register", "Leaderboard", "Rules"] as SubTab[]).map((t) => {
             const active = subTab === t;
             return (
@@ -646,54 +642,53 @@ export default function CommunityTab() {
                 key={t}
                 onPress={() => setSubTab(t)}
                 style={[
-                  st.subTabPill,
-                  {
-                    backgroundColor: active ? "#F7D347" : c.card,
-                    borderColor: active ? "#F7D347" : c.border,
-                  },
+                  st.segPill,
+                  active && { backgroundColor: c.card, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
                 ]}
               >
-                <Text style={{ color: active ? "#141418" : c.label2, fontSize: 12.5, fontWeight: "700" }}>
+                <Text numberOfLines={1} style={{ color: active ? c.label : c.label2, fontSize: 12.5, fontWeight: active ? "800" : "600" }}>
                   {t}
                 </Text>
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
 
-        {/* TAB 1: VISUAL FEED (Expandable Updates + Photo Grid) */}
+        {/* TAB 1: VISUAL FEED (Grouped Updates + Photo Grid) */}
         {subTab === "Feed" && (
-          <View style={{ gap: 16 }}>
-            {/* Compact Expandable Live Updates */}
-            <View style={{ gap: 8 }}>
-              <Text style={[st.secTitle, { color: c.label }]}>Live Updates (tap to expand)</Text>
-              {LIVE_UPDATES.map((u) => {
-                const open = expandedUpdate === u.id;
-                return (
-                  <Pressable
-                    key={u.id}
-                    onPress={() => setExpandedUpdate(open ? null : u.id)}
-                    style={[st.updateRow, { backgroundColor: c.card, borderColor: c.border }]}
-                  >
-                    <View style={st.rowBetween}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                        <View style={[st.badge, { backgroundColor: u.color }]}>
-                          <Text style={st.badgeT}>{u.badge}</Text>
+          <View style={{ gap: 22 }}>
+            {/* Single Common-Region Card for Live Updates */}
+            <View style={{ gap: 10 }}>
+              <Text style={[st.secTitle, { color: c.label }]}>Live Updates</Text>
+              <View style={[st.updatesGroup, { backgroundColor: c.card, borderColor: c.sep }]}>
+                {LIVE_UPDATES.map((u, idx) => {
+                  const open = expandedUpdate === u.id;
+                  return (
+                    <Pressable
+                      key={u.id}
+                      onPress={() => setExpandedUpdate(open ? null : u.id)}
+                      style={[st.updateItem, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.sep }]}
+                    >
+                      <View style={st.rowBetween}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 9, flex: 1 }}>
+                          <View style={[st.badge, { backgroundColor: u.color }]}>
+                            <Text style={st.badgeT}>{u.badge}</Text>
+                          </View>
+                          <Text style={{ color: c.label, fontSize: 13.5, fontWeight: "700", flex: 1 }} numberOfLines={1}>
+                            {u.title}
+                          </Text>
                         </View>
-                        <Text style={{ color: c.label, fontSize: 13, fontWeight: "700", flex: 1 }} numberOfLines={1}>
-                          {u.title}
-                        </Text>
+                        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={c.label2} />
                       </View>
-                      <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={c.label2} />
-                    </View>
-                    {open && (
-                      <Text style={{ color: c.label2, fontSize: 12.5, lineHeight: 18, marginTop: 4 }}>
-                        {u.detail}
-                      </Text>
-                    )}
-                  </Pressable>
-                );
-              })}
+                      {open && (
+                        <Text style={{ color: c.label2, fontSize: 12.5, lineHeight: 19, marginTop: 6 }}>
+                          {u.detail}
+                        </Text>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
 
             {/* Weekly Top 10 Photo Grid */}
@@ -707,7 +702,7 @@ export default function CommunityTab() {
                       onPress={() => setSelectedWeek(w)}
                       style={[
                         st.wkPill,
-                        { backgroundColor: selectedWeek === w ? "#F7D347" : c.surface2 },
+                        { backgroundColor: selectedWeek === w ? "#F7D347" : c.fill },
                       ]}
                     >
                       <Text
@@ -729,7 +724,7 @@ export default function CommunityTab() {
                   <Pressable
                     key={item.id}
                     onPress={() => setActiveEntryId(item.id)}
-                    style={[st.gridCard, { width: cardW, backgroundColor: c.card, borderColor: c.border }]}
+                    style={[st.gridCard, { width: cardW, backgroundColor: c.card, borderColor: c.sep }]}
                   >
                     <View style={st.imgBox}>
                       <Image source={item.image} style={st.cardImg} contentFit="contain" />
@@ -773,7 +768,7 @@ export default function CommunityTab() {
         {/* TAB 2: REGISTER + COLLAPSIBLE CHECKLIST */}
         {subTab === "Register" && (
           <View style={{ gap: 14 }}>
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]}>
               <Text style={[st.secTitle, { color: c.label }]}>Quick Registration</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {(["Individual", "Group"] as const).map((tp) => {
@@ -782,7 +777,7 @@ export default function CommunityTab() {
                     <Pressable
                       key={tp}
                       onPress={() => saveReg({ ...reg, entryType: tp })}
-                      style={[st.typePill, { backgroundColor: active ? "#F7D347" : c.surface2 }]}
+                      style={[st.typePill, { backgroundColor: active ? "#F7D347" : c.fill }]}
                     >
                       <Text style={{ color: active ? "#141418" : c.label, fontSize: 12.5, fontWeight: "700" }}>
                         {tp}
@@ -794,40 +789,40 @@ export default function CommunityTab() {
 
               <TextInput
                 placeholder={reg.entryType === "Group" ? "Team / Lead Name *" : "Full Name *"}
-                placeholderTextColor={c.label3}
+                placeholderTextColor={c.label2}
                 value={reg.name}
                 onChangeText={(name) => saveReg({ ...reg, name })}
-                style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                style={[st.input, { color: c.label, borderColor: c.sep, backgroundColor: c.fill }]}
               />
               <View style={{ flexDirection: "row", gap: 8, width: "100%" }}>
                 <TextInput
                   placeholder="Instagram @handle *"
-                  placeholderTextColor={c.label3}
+                  placeholderTextColor={c.label2}
                   value={reg.instagram}
                   onChangeText={(instagram) => saveReg({ ...reg, instagram })}
-                  style={[st.input, { flex: 1, minWidth: 0, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                  style={[st.input, { flex: 1, minWidth: 0, color: c.label, borderColor: c.sep, backgroundColor: c.fill }]}
                 />
                 <TextInput
                   placeholder="City"
-                  placeholderTextColor={c.label3}
+                  placeholderTextColor={c.label2}
                   value={reg.city}
                   onChangeText={(city) => saveReg({ ...reg, city })}
-                  style={[st.input, { flex: 1, minWidth: 0, color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                  style={[st.input, { flex: 1, minWidth: 0, color: c.label, borderColor: c.sep, backgroundColor: c.fill }]}
                 />
               </View>
               <TextInput
                 placeholder="N-Fil3D Order ID / Spool Proof *"
-                placeholderTextColor={c.label3}
+                placeholderTextColor={c.label2}
                 value={reg.orderId}
                 onChangeText={(orderId) => saveReg({ ...reg, orderId })}
-                style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                style={[st.input, { color: c.label, borderColor: c.sep, backgroundColor: c.fill }]}
               />
               <TextInput
                 placeholder="Filament (e.g. HS PLA+ Rainbow)"
-                placeholderTextColor={c.label3}
+                placeholderTextColor={c.label2}
                 value={reg.material}
                 onChangeText={(material) => saveReg({ ...reg, material })}
-                style={[st.input, { color: c.label, borderColor: c.border, backgroundColor: c.surface2 }]}
+                style={[st.input, { color: c.label, borderColor: c.sep, backgroundColor: c.fill }]}
               />
 
               <View style={{ position: "relative", alignItems: "center", justifyContent: "center" }}>
@@ -863,7 +858,7 @@ export default function CommunityTab() {
             </View>
 
             {/* Collapsible Engagement Checklist */}
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]}>
               <Pressable style={st.rowBetween} onPress={() => setTasksOpen(!tasksOpen)}>
                 <Text style={[st.secTitle, { color: c.label }]}>
                   Engagement Tasks ({completedTasks}/5)
@@ -884,7 +879,7 @@ export default function CommunityTab() {
                     <Pressable
                       key={task.key}
                       onPress={() => toggleTask(task.key)}
-                      style={[st.taskRow, { borderColor: c.border }]}
+                      style={[st.taskRow, { borderColor: c.sep }]}
                     >
                       <Ionicons
                         name={done ? "checkbox" : "square-outline"}
@@ -911,7 +906,7 @@ export default function CommunityTab() {
               <Pressable
                 key={item.id}
                 onPress={() => setActiveEntryId(item.id)}
-                style={[st.lbRow, { backgroundColor: c.card, borderColor: c.border }]}
+                style={[st.lbRow, { backgroundColor: c.card, borderColor: c.sep }]}
               >
                 <Image source={item.image} style={st.lbThumb} contentFit="cover" />
                 <View style={{ flex: 1, gap: 2 }}>
@@ -931,7 +926,7 @@ export default function CommunityTab() {
                       ev.stopPropagation();
                       toggleLike(item.id);
                     }}
-                    style={[st.voteBtn, { backgroundColor: item.liked ? "#FF521B" : c.surface2 }]}
+                    style={[st.voteBtn, { backgroundColor: item.liked ? "#FF521B" : c.fill }]}
                   >
                     <Ionicons name={item.liked ? "heart" : "heart-outline"} size={12} color={item.liked ? "#FFF" : c.label} />
                     <Text style={{ color: item.liked ? "#FFF" : c.label, fontSize: 11, fontWeight: "700" }}>
@@ -948,7 +943,7 @@ export default function CommunityTab() {
         {subTab === "Rules" && (
           <View style={{ gap: 10 }}>
             {/* Accordion 1: Rubric */}
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]}>
               <Pressable
                 style={st.rowBetween}
                 onPress={() => setExpandedRule(expandedRule === "rubric" ? null : "rubric")}
@@ -963,7 +958,7 @@ export default function CommunityTab() {
                       <Text style={{ color: c.label, fontSize: 12.5 }}>{r.label}</Text>
                       <Text style={{ color: c.label2, fontSize: 12, fontWeight: "700" }}>{r.pct}%</Text>
                     </View>
-                    <View style={[st.progTrack, { backgroundColor: c.surface2 }]}>
+                    <View style={[st.progTrack, { backgroundColor: c.fill }]}>
                       <View style={[st.progFill, { width: `${r.pct}%`, backgroundColor: r.color }]} />
                     </View>
                   </View>
@@ -971,7 +966,7 @@ export default function CommunityTab() {
             </View>
 
             {/* Accordion 2: Judges */}
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]}>
               <Pressable
                 style={st.rowBetween}
                 onPress={() => setExpandedRule(expandedRule === "judges" ? null : "judges")}
@@ -981,7 +976,7 @@ export default function CommunityTab() {
               </Pressable>
               {expandedRule === "judges" &&
                 JUDGES.map((j) => (
-                  <View key={j.name} style={[st.judgeRow, { borderColor: c.border }]}>
+                  <View key={j.name} style={[st.judgeRow, { borderColor: c.sep }]}>
                     <View style={st.judgeAvatar}>
                       <Ionicons name="person" size={14} color="#141418" />
                     </View>
@@ -994,7 +989,7 @@ export default function CommunityTab() {
             </View>
 
             {/* Accordion 3: Timeline */}
-            <View style={[st.card, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[st.card, { backgroundColor: c.card, borderColor: c.sep }]}>
               <Pressable
                 style={st.rowBetween}
                 onPress={() => setExpandedRule(expandedRule === "timeline" ? null : "timeline")}
@@ -1069,7 +1064,7 @@ export default function CommunityTab() {
                   Filament: <Text style={{ color: c.label, fontWeight: "700" }}>{activeEntry.material}</Text>
                 </Text>
 
-                <View style={[st.formulaBox, { backgroundColor: c.surface2 }]}>
+                <View style={[st.formulaBox, { backgroundColor: c.fill }]}>
                   <Text style={{ color: c.label, fontSize: 12.5, fontWeight: "700" }}>
                     50% Judges ({activeEntry.judgesPts} pts) + 50% Audience ({activeEntry.likesPts} pts)
                   </Text>
@@ -1080,15 +1075,15 @@ export default function CommunityTab() {
                     onPress={() => toggleLike(activeEntry.id)}
                     style={[
                       st.modalBtn,
-                      { flex: 1, backgroundColor: activeEntry.liked ? "#FF521B" : c.ink },
+                      { flex: 1, backgroundColor: activeEntry.liked ? "#FF521B" : c.label },
                     ]}
                   >
                     <Ionicons
                       name={activeEntry.liked ? "heart" : "heart-outline"}
                       size={16}
-                      color={activeEntry.liked ? "#FFF" : c.onInk}
+                      color={activeEntry.liked ? "#FFF" : c.bg}
                     />
-                    <Text style={{ color: activeEntry.liked ? "#FFF" : c.onInk, fontWeight: "800", fontSize: 13.5 }}>
+                    <Text style={{ color: activeEntry.liked ? "#FFF" : c.bg, fontWeight: "800", fontSize: 13.5 }}>
                       {activeEntry.liked ? `Voted (${activeEntry.likes})` : `Vote ♥ (${activeEntry.likes})`}
                     </Text>
                   </Pressable>
@@ -1175,6 +1170,10 @@ const st = StyleSheet.create({
   heroBannerSub: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, lineHeight: 18 },
   dotRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 8 },
   dot: { height: 6, borderRadius: 3 },
+  segTrack: { flexDirection: "row", padding: 4, borderRadius: 14, gap: 4, marginBottom: 18 },
+  segPill: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 10 },
+  updatesGroup: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  updateItem: { paddingHorizontal: 14, paddingVertical: 13, gap: 4 },
   subTabRow: { gap: 8, paddingBottom: 14, paddingRight: 8 },
   subTabPill: {
     paddingHorizontal: 16,
