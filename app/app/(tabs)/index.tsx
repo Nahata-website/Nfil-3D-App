@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchCatalog } from "../../lib/catalog";
 import { supabase } from "../../lib/supabase";
 import { useStore, cartCount } from "../../lib/store";
+import LiquidGlass from "../../components/LiquidGlass";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
@@ -18,10 +19,15 @@ import Reveal from "../../components/Reveal";
 import GlowGoButton from "../../components/GlowGoButton";
 import { HERO, LOGIN_SLIDES, QUIZ } from "../../components/banners";
 
-const CATS: { label: string; icon: any; cat: string }[] = [
-  { label: "Filaments", icon: "color-filter-outline", cat: "filament" },
-  { label: "Printers", icon: "print-outline", cat: "printer" },
-  { label: "3D Pens", icon: "brush-outline", cat: "pen" },
+const CATS: { label: string; icon: any; route: string; tint: string }[] = [
+  { label: "Filaments", icon: "color-filter-outline", route: "/shop?cat=filament", tint: "#FF521B" },
+  { label: "Printers", icon: "print-outline", route: "/shop?cat=printer", tint: "#3B82F6" },
+  { label: "3D Pens", icon: "brush-outline", route: "/shop?cat=pen", tint: "#A855F7" },
+  { label: "Models", icon: "cube-outline", route: "/(tabs)/models", tint: "#10B981" },
+  { label: "Calculator", icon: "calculator-outline", route: "/filament-calculator", tint: "#F59E0B" },
+  { label: "Guide", icon: "flame-outline", route: "/filament-guide", tint: "#EC4899" },
+  { label: "Saved", icon: "heart-outline", route: "/saved", tint: "#EF4444" },
+  { label: "Support", icon: "help-buoy-outline", route: "/support", tint: "#06B6D4" },
 ];
 
 const LIVE_CARDS = [
@@ -198,6 +204,30 @@ export default function Home() {
             <Reveal delay={0}>
               <HeroCarousel />
             </Reveal>
+
+            {/* Apple-style Liquid Glass Quick-Action Scroller */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.glassScroller}
+            >
+              {CATS.map((item) => (
+                <Pressable
+                  key={item.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  onPress={() => router.push(item.route as any)}
+                  style={({ pressed }) => [styles.glassTileWrap, pressed && { transform: [{ scale: 0.92 }] }]}
+                >
+                  <LiquidGlass variant="clear" style={styles.glassTile}>
+                    <View style={[styles.glassIconGlow, { backgroundColor: `${item.tint}22` }]}>
+                      <Ionicons name={item.icon} size={22} color={item.tint} />
+                    </View>
+                  </LiquidGlass>
+                  <Text numberOfLines={1} style={[styles.glassTileLbl, { color: c.label }]}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
 
             <View style={isTablet ? { flex: 1, minWidth: 0, gap: 16 } : { gap: 24 }}>
               <Reveal delay={70}>
@@ -496,6 +526,11 @@ function Section({ title, onMore, c, children }: any) {
 }
 
 const styles = StyleSheet.create({
+  glassScroller: { gap: 12, paddingVertical: 2, paddingRight: 4 },
+  glassTileWrap: { alignItems: "center", gap: 6, width: 64 },
+  glassTile: { width: 58, height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  glassIconGlow: { width: 38, height: 38, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  glassTileLbl: { fontSize: 11.5, fontWeight: "600", textAlign: "center" },
   cats: { flexDirection: "row", gap: 10 },
   cat: { flex: 1, alignItems: "center", gap: 8 },
   catIcon: {

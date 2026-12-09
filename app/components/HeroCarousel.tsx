@@ -1,6 +1,6 @@
 // Auto-advancing hero banner carousel, theme-switched (light/dark images).
 import React, { useEffect, useRef, useState } from "react";
-import { View, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
+import { Animated, View, ScrollView, Pressable, StyleSheet, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useColors } from "../lib/theme";
@@ -25,6 +25,7 @@ export default function HeroCarousel() {
   const W = Math.max(1, heroSize);
   const H = W;
   const ref = useRef<ScrollView>(null);
+  const scrollX = useRef(new Animated.Value(0)).current;
   const [idx, setIdx] = useState(0);
   const idxRef = useRef(0);
 
@@ -45,29 +46,41 @@ export default function HeroCarousel() {
 
   return (
     <View>
-      <ScrollView
-        ref={ref}
+      <Animated.ScrollView
+        ref={ref as any}
         horizontal
         pagingEnabled
+        decelerationRate="fast"
         showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: true }
+        )}
         onMomentumScrollEnd={onScroll}
         style={[styles.track, { width: W }]}
       >
-        {SLIDES.map((s) => (
-          <Pressable
-            key={s.key}
-            onPress={() => router.push(s.route as any)}
-            style={{ width: W, height: H, borderRadius: 24, overflow: "hidden", backgroundColor: dark ? s.bgDark : s.bgLight }}
-          >
-            <Image
-              source={dark ? HERO[s.key].dark : HERO[s.key].light}
-              style={{ width: W, height: H }}
-              contentFit="contain"
-              transition={150}
-            />
-          </Pressable>
-        ))}
-      </ScrollView>
+        {SLIDES.map((s, i) => {
+          const inputRange = [(i - 1) * W, i * W, (i + 1) * W];
+          const scale = scrollX.interpolate({ inputRange, outputRange: [0.94, 1, 0.94], extrapolate: "clamp" });
+          const opacity = scrollX.interpolate({ inputRange, outputRange: [0.82, 1, 0.82], extrapolate: "clamp" });
+          return (
+            <Animated.View key={s.key} style={{ width: W, height: H, transform: [{ scale }], opacity }}>
+              <Pressable
+                onPress={() => router.push(s.route as any)}
+                style={{ width: W, height: H, borderRadius: 24, overflow: "hidden", backgroundColor: dark ? s.bgDark : s.bgLight }}
+              >
+                <Image
+                  source={dark ? HERO[s.key].dark : HERO[s.key].light}
+                  style={{ width: W, height: H }}
+                  contentFit="contain"
+                  transition={150}
+                />
+              </Pressable>
+            </Animated.View>
+          );
+        })}
+      </Animated.ScrollView>
       <View style={styles.dotsWrap} pointerEvents="box-none">
         <LiquidGlass variant="clear" style={styles.dotsPill}>
           {SLIDES.map((_, i) => (
