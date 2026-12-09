@@ -13,6 +13,7 @@ import { ProductGridSkeleton } from "../../components/Skeleton";
 import { SHOP_CATS, ShopCat, fetchCatalog, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
 
 const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
+const CAT_TINTS: Record<ShopCat, string> = { filament: "#FF521B", printer: "#3B82F6", pen: "#A855F7" };
 type SortBy = "featured" | "price_asc" | "price_desc";
 
 export default function Shop() {
@@ -61,7 +62,7 @@ export default function Shop() {
     const hasStockData = Object.keys(stock).length > 0;
     const hideOutOfStockBookOrPen = (p: Product) => {
       if (!hasStockData) return true;
-      const isBookOrPen = shopCategory(p as any) === "pen" || /book/i.test(p.name) || /book/i.test(p.category ?? "");
+      const isBookOrPen = shopCategory(p as any) === "pen" || /book/i.test(p.name) || /book/i.test((p as any).category ?? "");
       if (isBookOrPen && (stock[p.id] ?? 0) <= 0) return false;
       return true;
     };
@@ -122,7 +123,7 @@ export default function Shop() {
           ListHeaderComponent={
             <View style={{ paddingHorizontal: px, gap: 15, marginBottom: 6 }}>
               <Text style={[styles.title, { color: c.label }]}>Shop</Text>
-              <View style={[styles.search, { backgroundColor: c.fill }]}>
+              <LiquidGlass style={styles.search}>
                 <Ionicons name="search" size={18} color={c.label2} />
                 <TextInput
                   value={query}
@@ -136,17 +137,34 @@ export default function Shop() {
                     <Ionicons name="close-circle" size={18} color={c.label2} />
                   </Pressable>
                 )}
-              </View>
+              </LiquidGlass>
               {query.length === 0 && (
                 <View style={styles.cats}>
                   {SHOP_CATS.map((sc) => {
                     const on = cat === sc.key;
+                    const tint = CAT_TINTS[sc.key];
                     return (
-                      <Pressable key={sc.key} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                      <Pressable
+                        key={sc.key}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
                         onPress={() => { setCat(sc.key); setMat("All"); }}
-                        style={[styles.cat, { backgroundColor: on ? c.chipOn : c.fill }]}>
-                        <Ionicons name={sc.icon as any} size={16} color={on ? c.chipOnFg : c.label} />
-                        <Text numberOfLines={1} style={{ color: on ? c.chipOnFg : c.label, fontWeight: "700", fontSize: 13 }}>{sc.label}</Text>
+                        style={({ pressed }) => [{ flex: 1 }, pressed && { transform: [{ scale: 0.96 }] }]}
+                      >
+                        <LiquidGlass
+                          variant="clear"
+                          style={[
+                            styles.catGlass,
+                            on && { borderColor: tint, borderWidth: 1.5, backgroundColor: `${tint}16` },
+                          ]}
+                        >
+                          <View style={[styles.catSquircle, { backgroundColor: on ? tint : `${tint}22` }]}>
+                            <Ionicons name={sc.icon as any} size={17} color={on ? "#FFFFFF" : tint} />
+                          </View>
+                          <Text numberOfLines={1} style={{ color: c.label, fontWeight: on ? "800" : "600", fontSize: 12.5 }}>
+                            {sc.label}
+                          </Text>
+                        </LiquidGlass>
                       </Pressable>
                     );
                   })}
@@ -161,9 +179,15 @@ export default function Shop() {
                   contentContainerStyle={{ gap: 8 }}
                   renderItem={({ item }) => {
                     const on = mat === item;
-                    return (
-                      <Pressable onPress={() => setMat(item)} style={[styles.chip, { backgroundColor: on ? c.chipOn : c.fill }]}>
-                        <Text style={{ color: on ? c.chipOnFg : c.label, fontWeight: "600", fontSize: 13 }}>{item}</Text>
+                    return on ? (
+                      <Pressable onPress={() => setMat(item)} style={[styles.chip, { backgroundColor: c.chipOn }]}>
+                        <Text style={{ color: c.chipOnFg, fontWeight: "700", fontSize: 13 }}>{item}</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable onPress={() => setMat(item)}>
+                        <LiquidGlass variant="clear" style={styles.chip}>
+                          <Text style={{ color: c.label, fontWeight: "600", fontSize: 13 }}>{item}</Text>
+                        </LiquidGlass>
                       </Pressable>
                     );
                   }}
@@ -174,22 +198,34 @@ export default function Shop() {
                   {list.length} {list.length === 1 ? "product" : "products"}
                 </Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setInStockOnly((v) => !v)}
-                    style={[styles.miniChip, { backgroundColor: inStockOnly ? "#10B981" : c.fill }]}
-                  >
-                    <Text style={{ color: inStockOnly ? "#fff" : c.label, fontSize: 12, fontWeight: "700" }}>In Stock</Text>
+                  <Pressable accessibilityRole="button" onPress={() => setInStockOnly((v) => !v)}>
+                    {inStockOnly ? (
+                      <View style={[styles.miniChip, { backgroundColor: "#10B981" }]}>
+                        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>In Stock</Text>
+                      </View>
+                    ) : (
+                      <LiquidGlass variant="clear" style={styles.miniChip}>
+                        <Text style={{ color: c.label, fontSize: 12, fontWeight: "600" }}>In Stock</Text>
+                      </LiquidGlass>
+                    )}
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => setSortBy((s) => (s === "featured" ? "price_asc" : s === "price_asc" ? "price_desc" : "featured"))}
-                    style={[styles.miniChip, { backgroundColor: sortBy !== "featured" ? c.accent : c.fill, flexDirection: "row", gap: 4 }]}
                   >
-                    <Ionicons name="swap-vertical" size={13} color={sortBy !== "featured" ? "#111" : c.label} />
-                    <Text style={{ color: sortBy !== "featured" ? "#111" : c.label, fontSize: 12, fontWeight: "700" }}>
-                      {sortBy === "featured" ? "Sort" : sortBy === "price_asc" ? "Price ↑" : "Price ↓"}
-                    </Text>
+                    {sortBy !== "featured" ? (
+                      <View style={[styles.miniChip, { backgroundColor: c.accent, flexDirection: "row", gap: 4 }]}>
+                        <Ionicons name="swap-vertical" size={13} color="#111" />
+                        <Text style={{ color: "#111", fontSize: 12, fontWeight: "700" }}>
+                          {sortBy === "price_asc" ? "Price ↑" : "Price ↓"}
+                        </Text>
+                      </View>
+                    ) : (
+                      <LiquidGlass variant="clear" style={[styles.miniChip, { flexDirection: "row", gap: 4 }]}>
+                        <Ionicons name="swap-vertical" size={13} color={c.label} />
+                        <Text style={{ color: c.label, fontSize: 12, fontWeight: "600" }}>Sort</Text>
+                      </LiquidGlass>
+                    )}
                   </Pressable>
                 </View>
               </View>
@@ -235,11 +271,12 @@ export default function Shop() {
 
 const styles = StyleSheet.create({
   title: { fontSize: 25, fontWeight: "700", letterSpacing: -0.4 },
-  search: { flexDirection: "row", alignItems: "center", gap: 8, height: 44, borderRadius: 14, paddingHorizontal: 13 },
+  search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: 18, paddingHorizontal: 14 },
   input: { flex: 1, fontSize: 14.5, padding: 0 },
   chip: { height: 32, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  cats: { flexDirection: "row", gap: 8 },
-  cat: { flex: 1, flexDirection: "row", gap: 6, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  cats: { flexDirection: "row", gap: 10 },
+  catGlass: { flexDirection: "column", gap: 6, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  catSquircle: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   filterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   miniChip: { height: 30, paddingHorizontal: 11, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   resetBtn: { marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
