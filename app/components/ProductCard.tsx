@@ -20,7 +20,6 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
   const onSale = !!p.regular_price && p.regular_price > p.price;
   const off = onSale ? Math.round((1 - p.price / (p.regular_price as number)) * 100) : 0;
   const outOfStock = typeof stock === "number" && stock <= 0;
-
   const [justAdded, setJustAdded] = useState(false);
   const heartScale = useRef(new Animated.Value(1)).current;
 
@@ -42,14 +41,18 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${p.name}, ${inr(exGst(p.price))}`}
-      style={({ pressed }) => [styles.wrap, pressed && { opacity: 0.9 }]}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: c.card, borderColor: c.sep },
+        pressed && { opacity: 0.92 },
+      ]}
       onPress={() => router.push(`/product/${p.id}`)}
     >
-      <View style={[styles.ph, { backgroundColor: "#FFFFFF", borderColor: c.sep }]}>
+      <View style={styles.imgWrap}>
         <Image source={{ uri: p.image_url }} style={styles.img} contentFit="contain" transition={120} />
         {onSale && (
           <View style={[styles.badge, { backgroundColor: c.accent }]}>
-            <Text style={styles.badgeT}>{off}% off</Text>
+            <Text style={styles.badgeT}>{off}% OFF</Text>
           </View>
         )}
         <Pressable
@@ -60,91 +63,139 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
           onPress={onToggleSave}
         >
           <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-            <Ionicons name={saved ? "heart" : "heart-outline"} size={18} color={saved ? c.heart : "#fff"} />
+            <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.heart : "#555"} />
           </Animated.View>
         </Pressable>
-        {qty === 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={outOfStock ? `${p.name} out of stock` : `Add ${p.name} to cart`}
-            style={({ pressed }) => [
-              styles.add,
-              outOfStock && { backgroundColor: "rgba(0,0,0,0.28)" },
-              justAdded && { backgroundColor: "#10B981" },
-              pressed && !outOfStock && { transform: [{ scale: 0.9 }] },
-            ]}
-            disabled={outOfStock}
-            hitSlop={10}
-            onPress={(e) => { e.stopPropagation(); add(); }}
-          >
-            <Ionicons name={outOfStock ? "ban-outline" : justAdded ? "checkmark" : "add"} size={outOfStock ? 17 : 20} color="#fff" />
-          </Pressable>
-        ) : (
-          <View style={[styles.stepper, justAdded && { backgroundColor: "#10B981" }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Decrease ${p.name} quantity`}
-              hitSlop={10}
-              onPress={(e) => { e.stopPropagation(); setQty(p.id, -1); }}
-              style={styles.stepBtn}
-            >
-              <Ionicons name="remove" size={16} color="#fff" />
-            </Pressable>
-            <Text style={styles.stepQty}>{qty}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Increase ${p.name} quantity`}
-              hitSlop={10}
-              onPress={(e) => { e.stopPropagation(); setQty(p.id, 1); }}
-              style={styles.stepBtn}
-            >
-              <Ionicons name="add" size={16} color="#fff" />
-            </Pressable>
+      </View>
+
+      <View style={styles.body}>
+        <Text numberOfLines={1} style={[styles.subMeta, { color: c.label2 }]}>
+          {p.material || "NFIL3D"}{typeof stock === "number" ? (stock > 0 ? " · In stock" : " · Out of stock") : ""}
+        </Text>
+        <Text numberOfLines={2} style={[styles.name, { color: c.label }]}>{p.name}</Text>
+
+        <View style={styles.bottomRow}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.price, { color: c.label }]}>{inr(exGst(p.price))}</Text>
+            {onSale ? (
+              <Text style={[styles.strike, { color: c.label2 }]}>{inr(exGst(p.regular_price as number))}</Text>
+            ) : (
+              <Text style={[styles.excl, { color: c.label2 }]}>excl. GST</Text>
+            )}
           </View>
-        )}
-      </View>
-      <Text numberOfLines={2} style={[styles.name, { color: c.label }]}>{p.name}</Text>
-      <View style={styles.priceRow}>
-        <Text style={[styles.price, { color: c.label }]}>{inr(exGst(p.price))}</Text>
-        {onSale && <Text style={[styles.strike, { color: c.label2 }]}>{inr(exGst(p.regular_price as number))}</Text>}
-      </View>
-      <View style={styles.metaRow}>
-        <Text style={[styles.excl, { color: c.label2 }]}>excl. GST</Text>
-        {typeof stock === "number" && (
-          <Text style={[styles.stockDot, { color: stock > 0 ? "#10B981" : "#EF4444" }]}>
-            · {stock > 0 ? "In stock" : "Out of stock"}
-          </Text>
-        )}
+
+          {qty === 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={outOfStock ? `${p.name} out of stock` : `Add ${p.name} to cart`}
+              style={({ pressed }) => [
+                styles.add,
+                { backgroundColor: justAdded ? "#10B981" : outOfStock ? c.fill : c.label },
+                pressed && !outOfStock && { transform: [{ scale: 0.9 }] },
+              ]}
+              disabled={outOfStock}
+              hitSlop={10}
+              onPress={(e) => { e.stopPropagation(); add(); }}
+            >
+              <Ionicons
+                name={outOfStock ? "ban-outline" : justAdded ? "checkmark" : "add"}
+                size={outOfStock ? 15 : 18}
+                color={outOfStock ? c.label2 : c.bg}
+              />
+            </Pressable>
+          ) : (
+            <View style={[styles.stepper, { backgroundColor: justAdded ? "#10B981" : c.label }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Decrease ${p.name} quantity`}
+                hitSlop={10}
+                onPress={(e) => { e.stopPropagation(); setQty(p.id, -1); }}
+                style={styles.stepBtn}
+              >
+                <Ionicons name="remove" size={14} color={c.bg} />
+              </Pressable>
+              <Text style={[styles.stepQty, { color: c.bg }]}>{qty}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Increase ${p.name} quantity`}
+                hitSlop={10}
+                onPress={(e) => { e.stopPropagation(); setQty(p.id, 1); }}
+                style={styles.stepBtn}
+              >
+                <Ionicons name="add" size={14} color={c.bg} />
+              </Pressable>
+            </View>
+          )}
+        </View>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, minWidth: 0 },
-  ph: { borderRadius: 24, aspectRatio: 1, overflow: "hidden", position: "relative", borderWidth: StyleSheet.hairlineWidth },
-  img: { width: "100%", height: "100%" },
-  badge: { position: "absolute", top: 10, left: 10, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeT: { fontSize: 11, fontWeight: "800", color: "#111" },
-  heart: {
-    position: "absolute", top: 8, right: 8, width: 32, height: 32, borderRadius: 16,
-    backgroundColor: "rgba(0,0,0,0.32)", alignItems: "center", justifyContent: "center",
+  card: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 9,
+    gap: 8,
   },
+  imgWrap: {
+    borderRadius: 14,
+    aspectRatio: 1.05,
+    backgroundColor: "#FFFFFF",
+    overflow: "hidden",
+    position: "relative",
+    padding: 6,
+  },
+  img: { width: "100%", height: "100%" },
+  badge: {
+    position: "absolute",
+    top: 7,
+    left: 7,
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2.5,
+  },
+  badgeT: { fontSize: 9.5, fontWeight: "800", color: "#111", letterSpacing: 0.2 },
+  heart: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(20,20,24,0.06)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  body: { paddingHorizontal: 2, gap: 3 },
+  subMeta: { fontSize: 10.5, fontWeight: "600" },
+  name: { fontWeight: "600", fontSize: 13, lineHeight: 17.5, minHeight: 35 },
+  bottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+    marginTop: 4,
+  },
+  price: { fontWeight: "700", fontSize: 14.5, letterSpacing: -0.2 },
+  strike: { fontSize: 10.5, textDecorationLine: "line-through" },
+  excl: { fontSize: 10.5 },
   add: {
-    position: "absolute", right: 8, bottom: 8, width: 34, height: 34, borderRadius: 17,
-    backgroundColor: "#000", alignItems: "center", justifyContent: "center",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
   stepper: {
-    position: "absolute", right: 8, bottom: 8, flexDirection: "row", alignItems: "center",
-    backgroundColor: "#000", borderRadius: 999, padding: 3,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 999,
+    padding: 2,
   },
-  stepBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  stepQty: { color: "#fff", fontSize: 13, fontWeight: "800", minWidth: 20, textAlign: "center" },
-  name: { fontWeight: "600", fontSize: 13, marginTop: 10, lineHeight: 19, minHeight: 38 },
-  priceRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 4, flexWrap: "wrap" },
-  price: { fontWeight: "700", fontSize: 14.5 },
-  strike: { fontSize: 11.5, textDecorationLine: "line-through" },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-  excl: { fontSize: 11 },
-  stockDot: { fontSize: 11, fontWeight: "700" },
+  stepBtn: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  stepQty: { fontSize: 12, fontWeight: "800", minWidth: 16, textAlign: "center" },
 });

@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
   },
   catLabel: { fontSize: 12, fontWeight: "600" },
   secHd: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  secTitle: { fontSize: 21, fontWeight: "700", letterSpacing: -0.4 },
+  secTitle: { fontSize: 18.5, fontWeight: "700", letterSpacing: -0.3 },
   bentoRow: { flexDirection: "row", gap: 12 },
   bentoTall: { flex: 1, borderRadius: 24, padding: 13, justifyContent: "space-between", minHeight: 154, gap: 10 },
   bentoHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },

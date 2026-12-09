@@ -139,19 +139,27 @@ export default function Cart() {
             }
             renderItem={({ item }) => (
               <View style={[st.row, { backgroundColor: c.card, borderColor: c.sep }]}>
-                <View style={[st.ph, { backgroundColor: c.ph }]}>
+                <View style={[st.ph, { backgroundColor: "#FFFFFF" }]}>
                   <Image source={{ uri: item.image_url }} style={{ width: "100%", height: "100%" }} resizeMode="contain" />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={2} style={[st.name, { color: c.label }]}>{item.name}</Text>
-                  <Text style={[st.price, { color: c.label }]}>{inr(exGst(item.price) * item.qty)}</Text>
-                  <View style={st.qtyRow}>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Decrease quantity" onPress={() => setQty(item.id, -1)} hitSlop={10}><Text style={[st.qbtn, { color: c.label }]}>−</Text></Pressable>
-                    <Text style={[st.qn, { color: c.label }]}>{item.qty}</Text>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Increase quantity" onPress={() => setQty(item.id, 1)} hitSlop={10}><Text style={[st.qbtn, { color: c.label }]}>+</Text></Pressable>
-                    <Pressable onPress={() => handleRemove(item)} hitSlop={10} style={{ marginLeft: "auto" }}>
-                      <Text style={{ color: c.bad, fontSize: 13, fontWeight: "600" }}>Remove</Text>
+                <View style={{ flex: 1, justifyContent: "space-between", gap: 6 }}>
+                  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                    <Text numberOfLines={2} style={[st.name, { color: c.label, flex: 1 }]}>{item.name}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${item.name}`} onPress={() => handleRemove(item)} hitSlop={10}>
+                      <Ionicons name="trash-outline" size={17} color={c.label2} />
                     </Pressable>
+                  </View>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text style={[st.price, { color: c.label }]}>{inr(exGst(item.price) * item.qty)}</Text>
+                    <View style={[st.qtyPill, { borderColor: c.sep, backgroundColor: c.fill }]}>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Decrease quantity" onPress={() => setQty(item.id, -1)} hitSlop={10} style={st.qStepBtn}>
+                        <Ionicons name="remove" size={14} color={c.label} />
+                      </Pressable>
+                      <Text style={[st.qn, { color: c.label }]}>{item.qty}</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Increase quantity" onPress={() => setQty(item.id, 1)} hitSlop={10} style={st.qStepBtn}>
+                        <Ionicons name="add" size={14} color={c.label} />
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               </View>
@@ -205,13 +213,13 @@ const st = StyleSheet.create({
   promoRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   promoIn: { flex: 1, height: 38, borderRadius: 10, paddingHorizontal: 11, fontSize: 13, fontWeight: "600" },
   promoBtn: { height: 38, paddingHorizontal: 14, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", gap: 12, borderWidth: 1, borderRadius: 16, padding: 10 },
-  ph: { width: 72, height: 72, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  name: { fontWeight: "600", fontSize: 13 },
-  price: { fontWeight: "700", marginTop: 4 },
-  qtyRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 8 },
-  qbtn: { fontSize: 20, fontWeight: "600", width: 20, textAlign: "center" },
-  qn: { fontSize: 15, fontWeight: "700", minWidth: 18, textAlign: "center" },
+  row: { flexDirection: "row", gap: 12, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 12 },
+  ph: { width: 74, height: 74, borderRadius: 14, alignItems: "center", justifyContent: "center", padding: 4 },
+  name: { fontWeight: "600", fontSize: 13.5, lineHeight: 18 },
+  price: { fontWeight: "700", fontSize: 15 },
+  qtyPill: { flexDirection: "row", alignItems: "center", borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 4, paddingVertical: 2 },
+  qStepBtn: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  qn: { fontSize: 13.5, fontWeight: "700", minWidth: 20, textAlign: "center" },
   bar: { padding: 16, paddingBottom: 28, borderTopWidth: 1 },
   cta: { borderRadius: 14, alignItems: "center", paddingVertical: 16 },
 });

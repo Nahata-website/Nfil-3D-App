@@ -231,9 +231,9 @@ export default function Shop() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
-  search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: 13, paddingHorizontal: 12 },
-  input: { flex: 1, fontSize: 16, padding: 0 },
+  title: { fontSize: 25, fontWeight: "700", letterSpacing: -0.4 },
+  search: { flexDirection: "row", alignItems: "center", gap: 8, height: 44, borderRadius: 14, paddingHorizontal: 13 },
+  input: { flex: 1, fontSize: 14.5, padding: 0 },
   chip: { height: 32, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   cats: { flexDirection: "row", gap: 8 },
   cat: { flex: 1, flexDirection: "row", gap: 6, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
