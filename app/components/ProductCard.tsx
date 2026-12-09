@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,14 +21,20 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
   const off = onSale ? Math.round((1 - p.price / (p.regular_price as number)) * 100) : 0;
   const outOfStock = typeof stock === "number" && stock <= 0;
 
+  const [justAdded, setJustAdded] = useState(false);
+
   const add = () => {
     if (outOfStock) return;
     addToCart({ id: p.id, name: p.name, image_url: p.image_url, price: p.price });
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 750);
   };
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.wrap, pressed && { opacity: 0.88 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${p.name}, ${inr(exGst(p.price))}`}
+      style={({ pressed }) => [styles.wrap, pressed && { opacity: 0.9 }]}
       onPress={() => router.push(`/product/${p.id}`)}
     >
       <View style={[styles.ph, { backgroundColor: "#FFFFFF", borderColor: c.sep }]}>
@@ -40,28 +46,48 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
         )}
         <Pressable
           accessibilityRole="button"
-          hitSlop={8}
-          style={({ pressed }) => [styles.heart, pressed && { transform: [{ scale: 0.86 }] }]}
+          accessibilityLabel={saved ? `Remove ${p.name} from saved` : `Save ${p.name}`}
+          hitSlop={10}
+          style={({ pressed }) => [styles.heart, pressed && { transform: [{ scale: 0.88 }] }]}
           onPress={(e) => { e.stopPropagation(); toggleSaveP(p.id); }}
         >
-          <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.heart : "#fff"} />
+          <Ionicons name={saved ? "heart" : "heart-outline"} size={18} color={saved ? c.heart : "#fff"} />
         </Pressable>
         {qty === 0 ? (
           <Pressable
-            style={[styles.add, outOfStock && { backgroundColor: "rgba(0,0,0,0.28)" }]}
+            accessibilityRole="button"
+            accessibilityLabel={outOfStock ? `${p.name} out of stock` : `Add ${p.name} to cart`}
+            style={({ pressed }) => [
+              styles.add,
+              outOfStock && { backgroundColor: "rgba(0,0,0,0.28)" },
+              justAdded && { backgroundColor: "#10B981" },
+              pressed && !outOfStock && { transform: [{ scale: 0.9 }] },
+            ]}
             disabled={outOfStock}
-            hitSlop={6}
+            hitSlop={10}
             onPress={(e) => { e.stopPropagation(); add(); }}
           >
-            <Ionicons name={outOfStock ? "ban-outline" : "add"} size={outOfStock ? 17 : 20} color="#fff" />
+            <Ionicons name={outOfStock ? "ban-outline" : justAdded ? "checkmark" : "add"} size={outOfStock ? 17 : 20} color="#fff" />
           </Pressable>
         ) : (
-          <View style={styles.stepper}>
-            <Pressable hitSlop={6} onPress={(e) => { e.stopPropagation(); setQty(p.id, -1); }} style={styles.stepBtn}>
+          <View style={[styles.stepper, justAdded && { backgroundColor: "#10B981" }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Decrease ${p.name} quantity`}
+              hitSlop={10}
+              onPress={(e) => { e.stopPropagation(); setQty(p.id, -1); }}
+              style={styles.stepBtn}
+            >
               <Ionicons name="remove" size={16} color="#fff" />
             </Pressable>
             <Text style={styles.stepQty}>{qty}</Text>
-            <Pressable hitSlop={6} onPress={(e) => { e.stopPropagation(); setQty(p.id, 1); }} style={styles.stepBtn}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Increase ${p.name} quantity`}
+              hitSlop={10}
+              onPress={(e) => { e.stopPropagation(); setQty(p.id, 1); }}
+              style={styles.stepBtn}
+            >
               <Ionicons name="add" size={16} color="#fff" />
             </Pressable>
           </View>
@@ -72,9 +98,14 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
         <Text style={[styles.price, { color: c.label }]}>{inr(exGst(p.price))}</Text>
         {onSale && <Text style={[styles.strike, { color: c.label2 }]}>{inr(exGst(p.regular_price as number))}</Text>}
       </View>
-      <Text style={[styles.excl, { color: c.label2 }]}>
-        excl. GST{typeof stock === "number" ? (stock > 0 ? "" : " · Out of stock") : ""}
-      </Text>
+      <View style={styles.metaRow}>
+        <Text style={[styles.excl, { color: c.label2 }]}>excl. GST</Text>
+        {typeof stock === "number" && (
+          <Text style={[styles.stockDot, { color: stock > 0 ? "#10B981" : "#EF4444" }]}>
+            · {stock > 0 ? "In stock" : "Out of stock"}
+          </Text>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -99,9 +130,11 @@ const styles = StyleSheet.create({
   },
   stepBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   stepQty: { color: "#fff", fontSize: 13, fontWeight: "800", minWidth: 20, textAlign: "center" },
-  name: { fontWeight: "600", fontSize: 13, marginTop: 10, lineHeight: 19 },
+  name: { fontWeight: "600", fontSize: 13, marginTop: 10, lineHeight: 19, minHeight: 38 },
   priceRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 4, flexWrap: "wrap" },
   price: { fontWeight: "700", fontSize: 14.5 },
   strike: { fontSize: 11.5, textDecorationLine: "line-through" },
-  excl: { fontSize: 11, marginTop: 2 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
+  excl: { fontSize: 11 },
+  stockDot: { fontSize: 11, fontWeight: "700" },
 });

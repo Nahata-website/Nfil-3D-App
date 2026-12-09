@@ -10,6 +10,7 @@ import { supabase } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
+import { HomeSkeleton } from "../../components/Skeleton";
 import HeroCarousel from "../../components/HeroCarousel";
 import ProductCard, { Product } from "../../components/ProductCard";
 import Reveal from "../../components/Reveal";
@@ -185,7 +186,7 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Header />
       {loading ? (
-        <ActivityIndicator style={{ flex: 1 }} color={c.label} />
+        <HomeSkeleton topPad={insets.top + HEADER_H + 14} />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}

@@ -8,9 +8,11 @@ import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import ProductCard, { Product } from "../../components/ProductCard";
+import { ProductGridSkeleton } from "../../components/Skeleton";
 import { SHOP_CATS, ShopCat, fetchCatalog, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
 
 const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
+type SortBy = "featured" | "price_asc" | "price_desc";
 
 export default function Shop() {
   const c = useColors();
@@ -22,6 +24,8 @@ export default function Shop() {
   const [cat, setCat] = useState<ShopCat>(isShopCat(params.cat) ? params.cat : "filament");
   const [mat, setMat] = useState("All");
   const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortBy>("featured");
+  const [inStockOnly, setInStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Home's Filaments / Printers / 3D Pens shortcuts open the matching category.
@@ -57,19 +61,30 @@ export default function Shop() {
       if (isBookOrPen && (stock[p.id] ?? 0) <= 0) return false;
       return true;
     };
-    if (q) return products.filter((p) => hideOutOfStockBookOrPen(p) && (p.name + " " + (p.material ?? "")).toLowerCase().includes(q));
+    const applySortAndStock = (arr: Product[]) => {
+      const filtered = inStockOnly && hasStockData ? arr.filter((p) => (stock[p.id] ?? 0) > 0) : arr;
+      if (sortBy === "price_asc") return [...filtered].sort((a, b) => a.price - b.price);
+      if (sortBy === "price_desc") return [...filtered].sort((a, b) => b.price - a.price);
+      return filtered;
+    };
+    if (q) {
+      return applySortAndStock(
+        products.filter((p) => hideOutOfStockBookOrPen(p) && (p.name + " " + (p.material ?? "")).toLowerCase().includes(q))
+      );
+    }
     // N1, N2 and Mini-N lead 3D Printers; everything else keeps A–Z order.
     const inCat = products
       .filter((p) => shopCategory(p as any) === cat && hideOutOfStockBookOrPen(p))
       .sort((a, b) => pinRank(a as any) - pinRank(b as any));
-    return cat !== "filament" || mat === "All" ? inCat : inCat.filter((p) => p.material === mat);
-  }, [products, stock, cat, mat, query]);
+    const matFiltered = cat !== "filament" || mat === "All" ? inCat : inCat.filter((p) => p.material === mat);
+    return applySortAndStock(matFiltered);
+  }, [products, stock, cat, mat, query, sortBy, inStockOnly]);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Header />
       {loading ? (
-        <ActivityIndicator style={{ flex: 1 }} color={c.label} />
+        <ProductGridSkeleton topPad={insets.top + HEADER_H + 14} />
       ) : (
         <FlatList
           key={`shop-${cols}`}
@@ -133,9 +148,30 @@ export default function Shop() {
                   }}
                 />
               )}
-              <Text style={{ color: c.label2, fontSize: 13 }}>
-                {list.length} {list.length === 1 ? "product" : "products"}
-              </Text>
+              <View style={styles.filterRow}>
+                <Text style={{ color: c.label2, fontSize: 13 }}>
+                  {list.length} {list.length === 1 ? "product" : "products"}
+                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setInStockOnly((v) => !v)}
+                    style={[styles.miniChip, { backgroundColor: inStockOnly ? "#10B981" : c.fill }]}
+                  >
+                    <Text style={{ color: inStockOnly ? "#fff" : c.label, fontSize: 12, fontWeight: "700" }}>In Stock</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setSortBy((s) => (s === "featured" ? "price_asc" : s === "price_asc" ? "price_desc" : "featured"))}
+                    style={[styles.miniChip, { backgroundColor: sortBy !== "featured" ? c.accent : c.fill, flexDirection: "row", gap: 4 }]}
+                  >
+                    <Ionicons name="swap-vertical" size={13} color={sortBy !== "featured" ? "#111" : c.label} />
+                    <Text style={{ color: sortBy !== "featured" ? "#111" : c.label, fontSize: 12, fontWeight: "700" }}>
+                      {sortBy === "featured" ? "Sort" : sortBy === "price_asc" ? "Price ↑" : "Price ↓"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
             </View>
           }
           renderItem={({ item }) => (
@@ -144,10 +180,18 @@ export default function Shop() {
             </View>
           )}
           ListEmptyComponent={
-            <View style={{ alignItems: "center", paddingTop: 60, gap: 8 }}>
+            <View style={{ alignItems: "center", paddingTop: 60, gap: 10 }}>
               <Ionicons name="search" size={38} color={c.label2} />
-              <Text style={{ color: c.label, fontWeight: "600", fontSize: 17 }}>No matches</Text>
-              <Text style={{ color: c.label2 }}>Try another keyword.</Text>
+              <Text style={{ color: c.label, fontWeight: "700", fontSize: 17 }}>No matches found</Text>
+              <Text style={{ color: c.label2, fontSize: 13 }}>Try another keyword or clear active filters.</Text>
+              {(query.length > 0 || mat !== "All" || inStockOnly || sortBy !== "featured") && (
+                <Pressable
+                  onPress={() => { setQuery(""); setMat("All"); setInStockOnly(false); setSortBy("featured"); }}
+                  style={[styles.resetBtn, { backgroundColor: c.accent }]}
+                >
+                  <Text style={{ color: "#111", fontWeight: "800", fontSize: 13 }}>Reset filters</Text>
+                </Pressable>
+              )}
             </View>
           }
         />
@@ -163,4 +207,7 @@ const styles = StyleSheet.create({
   chip: { height: 32, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   cats: { flexDirection: "row", gap: 8 },
   cat: { flex: 1, flexDirection: "row", gap: 6, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  filterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  miniChip: { height: 30, paddingHorizontal: 11, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  resetBtn: { marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
 });
