@@ -24,7 +24,17 @@ export default function Header({ title }: { title?: string }) {
 
   const spin = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
+  const badgePop = useRef(new Animated.Value(1)).current;
   const firstRender = useRef(true);
+  const prevCount = useRef(count);
+
+  useEffect(() => {
+    if (count > prevCount.current) {
+      badgePop.setValue(0.65);
+      Animated.spring(badgePop, { toValue: 1, friction: 4, tension: 220, useNativeDriver: true }).start();
+    }
+    prevCount.current = count;
+  }, [count, badgePop]);
 
   useEffect(() => {
     if (firstRender.current) {
@@ -50,16 +60,30 @@ export default function Header({ title }: { title?: string }) {
   return (
     <View pointerEvents="box-none" style={[styles.outer, { top: insets.top + 8 }]}>
       <View style={[styles.dock, { maxWidth: contentW, width: "100%", alignSelf: "center", backgroundColor: dockBg, borderWidth: StyleSheet.hairlineWidth, borderColor: c.sep }]}>
-        <Pressable onPress={() => router.push("/(tabs)")} hitSlop={8} accessibilityRole="button" accessibilityLabel="NFIL3D Home">
+        <Pressable onPress={() => router.push("/(tabs)")} hitSlop={8} accessibilityRole="button" accessibilityLabel="NFIL3D Home" style={styles.brandBtn}>
           <Image source={dark ? LOGO.dark : LOGO.light} style={styles.logo} contentFit="contain" accessibilityLabel="NFIL3D" />
+          {title ? (
+            <Text numberOfLines={1} style={[styles.titleTag, { color: iconFg }]}>
+              · {title}
+            </Text>
+          ) : null}
         </Pressable>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Search Shop"
+            hitSlop={6}
+            onPress={() => router.push("/(tabs)/shop")}
+            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg }, pressed && { transform: [{ scale: 0.9 }], backgroundColor: "rgba(247,211,71,0.35)" }]}
+          >
+            <Ionicons name="search-outline" size={19} color={iconFg} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Toggle theme"
-            hitSlop={8}
+            hitSlop={6}
             onPress={toggleTheme}
-            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg, overflow: "visible" }, pressed && { transform: [{ scale: 0.88 }] }]}
+            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg, overflow: "visible" }, pressed && { transform: [{ scale: 0.9 }] }]}
           >
             <Animated.View
               pointerEvents="none"
@@ -75,24 +99,24 @@ export default function Header({ title }: { title?: string }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Notifications"
-            hitSlop={8}
+            hitSlop={6}
             onPress={() => router.push("/notifications")}
-            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg }, pressed && { transform: [{ scale: 0.88 }], backgroundColor: "rgba(247,211,71,0.35)" }]}
+            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg }, pressed && { transform: [{ scale: 0.9 }], backgroundColor: "rgba(247,211,71,0.35)" }]}
           >
             <Ionicons name="notifications-outline" size={19} color={iconFg} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cart"
-            hitSlop={8}
+            accessibilityLabel={count > 0 ? `Cart with ${count} items` : "Cart"}
+            hitSlop={6}
             onPress={() => router.push("/cart")}
-            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg }, pressed && { transform: [{ scale: 0.88 }], backgroundColor: "rgba(247,211,71,0.35)" }]}
+            style={({ pressed }) => [styles.iconBtn, { backgroundColor: btnBg }, pressed && { transform: [{ scale: 0.9 }], backgroundColor: "rgba(247,211,71,0.35)" }]}
           >
             <Ionicons name="cart-outline" size={20} color={iconFg} />
             {count > 0 && (
-              <View style={[styles.badge, { backgroundColor: c.accent }]}>
+              <Animated.View style={[styles.badge, { backgroundColor: c.accent, borderColor: dockBg, transform: [{ scale: badgePop }] }]}>
                 <Text style={styles.badgeT}>{count}</Text>
-              </View>
+              </Animated.View>
             )}
           </Pressable>
         </View>
@@ -111,9 +135,9 @@ const styles = StyleSheet.create({
     zIndex: 30,
   },
   dock: {
-    height: 56,
-    borderRadius: 30,
-    paddingHorizontal: 16,
+    height: 58,
+    borderRadius: 29,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -123,12 +147,14 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
+  brandBtn: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   logo: { height: 28, width: 28 * LOGO_ASPECT },
-  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  titleTag: { fontSize: 13, fontWeight: "700", opacity: 0.75 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 7 },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.09)",
     alignItems: "center",
     justifyContent: "center",
@@ -136,21 +162,22 @@ const styles = StyleSheet.create({
   },
   orangeDissolve: {
     position: "absolute",
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "#FF521B",
   },
   badge: {
     position: "absolute",
-    top: -1,
-    right: -1,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
   },
   badgeT: { color: "#111", fontSize: 10, fontWeight: "800" },
 });
