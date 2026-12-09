@@ -50,16 +50,16 @@ export default function LiquidGlass({ children, style, variant = "regular" }: Pr
 
   const borderCol = reduceTransparency
     ? (dark ? "#2C2C34" : "#D1D1D6")
-    : (dark ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.65)");
+    : (dark ? "rgba(255, 255, 255, 0.24)" : "rgba(255, 255, 255, 0.72)");
 
   const webBackdrop =
     Platform.OS === "web" && !reduceTransparency
       ? ({
-          backdropFilter: variant === "clear" ? "blur(16px) saturate(145%)" : "blur(24px) saturate(155%)",
-          WebkitBackdropFilter: variant === "clear" ? "blur(16px) saturate(145%)" : "blur(24px) saturate(155%)",
+          backdropFilter: variant === "clear" ? "blur(18px) saturate(150%)" : "blur(26px) saturate(165%)",
+          WebkitBackdropFilter: variant === "clear" ? "blur(18px) saturate(150%)" : "blur(26px) saturate(165%)",
           boxShadow: dark
-            ? "inset 0 1px 0 rgba(255,255,255,0.16), 0 10px 28px rgba(0,0,0,0.28)"
-            : "inset 0 1px 0 rgba(255,255,255,0.75), 0 10px 28px rgba(0,0,0,0.10)",
+            ? "inset 0 1px 1px rgba(255,255,255,0.28), inset 0 -1px 1px rgba(255,255,255,0.08), 0 12px 30px rgba(0,0,0,0.34)"
+            : "inset 0 1px 1px rgba(255,255,255,0.9), inset 0 -1px 1px rgba(0,0,0,0.04), 0 10px 26px rgba(0,0,0,0.10)",
         } as any)
       : undefined;
 

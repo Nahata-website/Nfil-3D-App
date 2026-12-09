@@ -49,9 +49,10 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
     });
   }, [state.index, tabW, slideX, scales]);
 
-  const activeCircleBg = dark ? "#F7D347" : "#141418";
-  const activeIconColor = dark ? "#141418" : "#F7D347";
-  const inactiveIconColor = dark ? "#E5E5EA" : "#141418";
+  const activeCircleBg = dark ? "rgba(255,255,255,0.15)" : "rgba(20,20,24,0.08)";
+  const activeCircleBorder = dark ? "rgba(255,255,255,0.26)" : "rgba(255,255,255,0.75)";
+  const activeIconColor = dark ? "#F7D347" : "#141418";
+  const inactiveIconColor = dark ? "rgba(255,255,255,0.72)" : "rgba(20,20,24,0.62)";
 
   return (
     <View
@@ -71,7 +72,16 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
                 { width: tabW, transform: [{ translateX: slideX }] },
               ]}
             >
-              <View style={[st.circle, { backgroundColor: activeCircleBg }]} />
+              <View
+                style={[
+                  st.circle,
+                  {
+                    width: Math.max(46, tabW - 10),
+                    backgroundColor: activeCircleBg,
+                    borderColor: activeCircleBorder,
+                  },
+                ]}
+              />
             </Animated.View>
           )}
 
@@ -161,9 +171,9 @@ const st = StyleSheet.create({
     zIndex: 1,
   },
   circle: {
-    width: 46,
     height: 46,
     borderRadius: 23,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   tab: {
     flex: 1,

@@ -16,6 +16,8 @@ import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "../lib/supabase";
+import { useColors, useIsDark } from "../lib/theme";
+import LiquidGlass from "../components/LiquidGlass";
 import { HERO, LOGIN_SLIDES } from "../components/banners";
 
 const AUTH_SLIDES = [
@@ -75,6 +77,8 @@ const PhoneSvg = () => (
 export default function Login() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const c = useColors();
+  const dark = useIsDark();
   const { width, height } = useWindowDimensions();
   const slideW = Math.max(1, width);
   const heroH = Math.min(270, Math.max(220, Math.round(height * 0.31)));
@@ -190,19 +194,25 @@ export default function Login() {
         <View style={st.line} />
       </View>
       <View style={st.circleRow}>
-        <Pressable style={st.circleBtn} onPress={() => oauth("google")} accessibilityLabel="Continue with Google">
-          <GoogleSvg />
-        </Pressable>
-        <Pressable style={st.circleBtn} onPress={() => oauth("apple")} accessibilityLabel="Continue with Apple">
-          <AppleSvg />
-        </Pressable>
-        <Pressable
-          style={st.circleBtn}
-          onPress={() => { setMsg(null); setSent(false); setMode("phone"); }}
-          accessibilityLabel="Continue with Phone"
-        >
-          <PhoneSvg />
-        </Pressable>
+        <LiquidGlass variant="clear" style={st.circleGlass}>
+          <Pressable style={st.circleBtn} onPress={() => oauth("google")} accessibilityLabel="Continue with Google">
+            <GoogleSvg />
+          </Pressable>
+        </LiquidGlass>
+        <LiquidGlass variant="clear" style={st.circleGlass}>
+          <Pressable style={st.circleBtn} onPress={() => oauth("apple")} accessibilityLabel="Continue with Apple">
+            <AppleSvg />
+          </Pressable>
+        </LiquidGlass>
+        <LiquidGlass variant="clear" style={st.circleGlass}>
+          <Pressable
+            style={st.circleBtn}
+            onPress={() => { setMsg(null); setSent(false); setMode("phone"); }}
+            accessibilityLabel="Continue with Phone"
+          >
+            <PhoneSvg />
+          </Pressable>
+        </LiquidGlass>
       </View>
       <Text style={st.socialHint}>Sign in with another account</Text>
     </View>
@@ -238,36 +248,40 @@ export default function Login() {
           ))}
         </ScrollView>
 
-        <Pressable
-          onPress={browseGuest}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Skip and browse as guest"
-          style={[st.skip, { top: insets.top + 12 }]}
-        >
-          <Ionicons name="close" size={18} color={DARK} />
-        </Pressable>
+        <LiquidGlass variant="clear" style={[st.skip, { top: insets.top + 12 }]}>
+          <Pressable
+            onPress={browseGuest}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Skip and browse as guest"
+            style={st.skipInner}
+          >
+            <Ionicons name="close" size={18} color="#FFFFFF" />
+          </Pressable>
+        </LiquidGlass>
 
-        <View style={st.slideDots}>
-          {AUTH_SLIDES.map((s, i) => (
-            <Pressable
-              key={s.key}
-              onPress={() => {
-                setSlideIdx(i);
-                slideRef.current?.scrollTo({ x: i * slideW, animated: true });
-              }}
-              style={[
-                st.slideDot,
-                { width: slideIdx === i ? 18 : 6, backgroundColor: slideIdx === i ? YELLOW : "rgba(255,255,255,0.45)" },
-              ]}
-            />
-          ))}
+        <View style={st.slideDots} pointerEvents="box-none">
+          <LiquidGlass variant="clear" style={st.slideDotsPill}>
+            {AUTH_SLIDES.map((s, i) => (
+              <Pressable
+                key={s.key}
+                onPress={() => {
+                  setSlideIdx(i);
+                  slideRef.current?.scrollTo({ x: i * slideW, animated: true });
+                }}
+                style={[
+                  st.slideDot,
+                  { width: slideIdx === i ? 18 : 6, backgroundColor: slideIdx === i ? YELLOW : "rgba(255,255,255,0.45)" },
+                ]}
+              />
+            ))}
+          </LiquidGlass>
         </View>
       </View>
 
       <ScrollView
-        style={st.bodySheet}
-        contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 14), gap: 10, maxWidth: 520, width: "100%", alignSelf: "center" }}
+        style={[st.bodySheet, { backgroundColor: c.bg }]}
+        contentContainerStyle={{ paddingHorizontal: 26, paddingTop: 16, paddingBottom: Math.max(insets.bottom, 14), gap: 11, maxWidth: 520, width: "100%", alignSelf: "center" }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -286,13 +300,13 @@ export default function Login() {
 
         {mode === "login" && (
           <>
-            <Text style={st.heading}>Welcome back !</Text>
+            <Text style={[st.heading, { color: c.label }]}>Welcome back !</Text>
 
-            <View style={st.pillIn}>
+            <View style={[st.pillIn, { backgroundColor: c.fill, borderColor: c.sep }]}>
               <TextInput
-                style={st.input}
+                style={[st.input, { color: c.label }]}
                 placeholder="Email"
-                placeholderTextColor="#8E8E93"
+                placeholderTextColor={c.label2}
                 autoCapitalize="none"
                 keyboardType="email-address"
                 value={email}
@@ -300,11 +314,11 @@ export default function Login() {
               />
             </View>
 
-            <View style={st.pillIn}>
+            <View style={[st.pillIn, { backgroundColor: c.fill, borderColor: c.sep }]}>
               <TextInput
-                style={st.input}
+                style={[st.input, { color: c.label }]}
                 placeholder="Password"
-                placeholderTextColor="#8E8E93"
+                placeholderTextColor={c.label2}
                 secureTextEntry={!showPw}
                 value={password}
                 onChangeText={setPassword}
@@ -332,9 +346,11 @@ export default function Login() {
               <Text style={[st.msg, { color: msg.ok ? "#1E9E4A" : "#C0392B" }]}>{msg.text}</Text>
             )}
 
-            <Pressable style={st.outlineBtn} onPress={signInEmail} disabled={busy}>
-              {busy ? <ActivityIndicator color={DARK} /> : <Text style={st.outlineBtnT}>Login</Text>}
-            </Pressable>
+            <LiquidGlass style={st.glassCta}>
+              <Pressable style={st.glassCtaBtn} onPress={signInEmail} disabled={busy}>
+                {busy ? <ActivityIndicator color={c.label} /> : <Text style={[st.outlineBtnT, { color: c.label }]}>Login</Text>}
+              </Pressable>
+            </LiquidGlass>
 
             <View style={st.switchRow}>
               <Text style={st.switchLabel}>New user? </Text>
@@ -474,14 +490,12 @@ const st = StyleSheet.create({
   skip: {
     position: "absolute",
     right: 16,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "rgba(255,255,255,0.85)",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     zIndex: 10,
   },
+  skipInner: { flex: 1, alignItems: "center", justifyContent: "center" },
   slideCard: {
     paddingHorizontal: 22,
     paddingBottom: 38,
@@ -515,18 +529,24 @@ const st = StyleSheet.create({
     bottom: 28,
     left: 0,
     right: 0,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
+    alignItems: "center",
     zIndex: 10,
+  },
+  slideDotsPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   slideDot: { height: 5, borderRadius: 3 },
   bodySheet: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    marginTop: -20,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    marginTop: -22,
   },
   indirectBrand: {
     alignItems: "center",
@@ -550,8 +570,10 @@ const st = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: INPUT_BG,
-    borderRadius: 999,
-    height: 44,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(0,0,0,0.08)",
+    height: 48,
     paddingHorizontal: 16,
     gap: 8,
   },
@@ -575,6 +597,12 @@ const st = StyleSheet.create({
     marginTop: 2,
   },
   solidBtnT: { fontSize: 15, fontWeight: "700", color: DARK },
+  glassCta: {
+    height: 48,
+    borderRadius: 999,
+    marginTop: 2,
+  },
+  glassCtaBtn: { flex: 1, alignItems: "center", justifyContent: "center" },
   outlineBtn: {
     height: 44,
     borderRadius: 999,
@@ -594,11 +622,13 @@ const st = StyleSheet.create({
   line: { flex: 1, height: 1, backgroundColor: "#E5E5EA" },
   or: { fontSize: 11.5, color: "#8E8E93", fontWeight: "600" },
   circleRow: { flexDirection: "row", gap: 14, alignItems: "center", justifyContent: "center" },
+  circleGlass: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+  },
   circleBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: INPUT_BG,
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
