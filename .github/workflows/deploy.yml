@@ -42,4 +42,5 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           supabase link --project-ref fkxgxmvqkgrecmflsrwm
-          supabase functions deploy woo-sync woo-webhook woo-order-push woo-order-webhook notify-order payu-initiate payu-webhook --yes
+          supabase functions deploy woo-sync woo-order-push notify-order payu-initiate --yes
+          supabase functions deploy woo-webhook woo-order-webhook payu-webhook --no-verify-jwt --yes

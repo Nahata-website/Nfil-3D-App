@@ -49,6 +49,7 @@ export default function Profile() {
   const [handle, setHandle] = useState("");
   const [account, setAccount] = useState<{ name: string; photo: string | null }>({ name: "", photo: null });
   const [orders, setOrders] = useState(0);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -58,8 +59,9 @@ export default function Profile() {
       const md: any = u.user?.user_metadata ?? {};
       setAccount({ name: md.full_name ?? md.name ?? "", photo: md.avatar_url ?? md.picture ?? null });
       if (!u.user || u.user.is_anonymous) return;
-      const { data } = await supabase.from("profiles").select("points").single();
+      const { data } = await supabase.from("profiles").select("points,is_admin").single();
       setPts(data?.points ?? 0);
+      setIsAdmin(Boolean(data?.is_admin));
       const { count } = await supabase.from("orders").select("id", { count: "exact", head: true });
       setOrders(count ?? 0);
     })();
@@ -162,6 +164,9 @@ export default function Profile() {
           <Cell first icon="contrast-outline" label="Theme" color="#141416" hint={dark ? "Dark Mode" : "Light Mode"} onPress={toggleTheme} />
           <Cell icon="notifications-outline" label="Notifications" color="#30B0C7" onPress={() => router.push("/notifications")} />
           <Cell icon="settings-outline" label="App settings" color="#8E8E93" onPress={() => router.push("/settings")} />
+          {isAdmin && (
+            <Cell icon="shield-checkmark-outline" label="Admin Console" color="#FF521B" hint="Manage" onPress={() => router.push("/admin")} />
+          )}
         </View>
 
         <Text style={[s.secLabel, { color: c.label }]}>Tools & Support</Text>
