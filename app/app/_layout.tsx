@@ -5,6 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { supabase } from "../lib/supabase";
 import { hydrate, useStore } from "../lib/store";
 import { installFonts, useAppFonts } from "../lib/fonts";
+import WelcomeOverlay from "../components/WelcomeOverlay";
 import type { Session } from "@supabase/supabase-js";
 
 installFonts();
@@ -24,6 +25,7 @@ export default function RootLayout() {
   const [fadeBg, setFadeBg] = useState("#FFFFFF");
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(true);
   const segments = useSegments();
   const router = useRouter();
 
@@ -77,8 +79,9 @@ export default function RootLayout() {
     const style = document.createElement("style");
     style.id = "nfil-theme-transition";
     style.textContent =
-      "[role='button'], [role='tab'], [role='link'] { cursor: pointer; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease; } " +
-      "[role='button']:active, [role='tab']:active { transform: scale(0.96); opacity: 0.9; } " +
+      "[role='button'], [role='tab'], [role='link'] { cursor: pointer; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, filter 180ms ease; } " +
+      "[role='button']:hover, [role='tab']:hover { opacity: 0.94; } " +
+      "[role='button']:active, [role='tab']:active, [role='link']:active { transform: scale(0.96); opacity: 0.88; } " +
       "[dir]:not([style*='ionicons']), input, textarea { font-family: 'PlusJakartaSans_500Medium', 'PlusJakartaSans_400Regular', sans-serif; }";
     document.head.appendChild(style);
   }, []);
@@ -100,6 +103,7 @@ export default function RootLayout() {
         <Stack.Screen name="login" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
       </Stack>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: fadeBg, opacity: fade, zIndex: 99 }]} />
+      {showWelcome && <WelcomeOverlay onDone={() => setShowWelcome(false)} />}
     </View>
   );
 }

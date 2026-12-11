@@ -33,6 +33,7 @@ type State = {
   address: Address;
   profile: ProfileInfo;
   prefs: Prefs;
+  coins: number;
 };
 
 const DEFAULT_ADDRESS: Address = {
@@ -43,7 +44,7 @@ const DEFAULT_ADDRESS: Address = {
 
 let state: State = {
   cart: [], gstOn: true, theme: getSystemTheme(), savedP: [], address: DEFAULT_ADDRESS,
-  profile: { name: "", photo: null }, prefs: DEFAULT_PREFS,
+  profile: { name: "", photo: null }, prefs: DEFAULT_PREFS, coins: 1350,
 };
 let listeningSystem = false;
 const listeners = new Set<() => void>();
@@ -61,13 +62,14 @@ async function persist() {
       ["address", JSON.stringify(state.address)],
       ["profile", JSON.stringify(state.profile)],
       ["prefs", JSON.stringify(state.prefs)],
+      ["coins", String(state.coins)],
     ]);
   } catch {}
 }
 
 export async function hydrate() {
   try {
-    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP", "address", "profile", "prefs"]);
+    const pairs = await AsyncStorage.multiGet(["cart", "gstOn", "theme", "savedP", "address", "profile", "prefs", "coins"]);
     const map = Object.fromEntries(pairs);
     const prefs: Prefs = { ...DEFAULT_PREFS, ...(map.prefs ? JSON.parse(map.prefs) : {}) };
     // Match the phone's appearance unless the user turned that off in Settings.
@@ -80,6 +82,7 @@ export async function hydrate() {
       address: map.address ? JSON.parse(map.address) : DEFAULT_ADDRESS,
       profile: map.profile ? { name: "", photo: null, ...JSON.parse(map.profile) } : { name: "", photo: null },
       prefs,
+      coins: map.coins ? Math.max(0, Number(map.coins) || 1350) : 1350,
     };
     emit();
     // Keep following the phone/browser system setting while the app is open.
@@ -143,6 +146,7 @@ export function setPref(key: Exclude<keyof Prefs, "followSystem">, on: boolean) 
   set({ prefs: { ...state.prefs, [key]: on } });
 }
 export function setProfile(p: Partial<ProfileInfo>) { set({ profile: { ...state.profile, ...p } }); }
+export function addCoins(delta: number) { set({ coins: Math.max(0, state.coins + delta) }); }
 export function clearSaved() { set({ savedP: [] }); }
 export function isSaved(id: string) { return state.savedP.includes(id); }
 export function toggleSaveP(id: string) {

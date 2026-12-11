@@ -18,13 +18,21 @@ import {
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "../../lib/theme";
+import { useColors, useIsDark } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
 import { HERO, LOGIN_SLIDES } from "../../components/banners";
 
 type SubTab = "Feed" | "Register" | "Leaderboard" | "Rules";
+
+type ProjectComment = {
+  id: string;
+  user: string;
+  text: string;
+  time: string;
+};
 
 type EntryItem = {
   id: string;
@@ -37,8 +45,14 @@ type EntryItem = {
   judgesRank: number;
   likes: number;
   liked?: boolean;
+  boosts: number;
+  boosted?: boolean;
+  fires: number;
+  fired?: boolean;
+  comments: ProjectComment[];
   image: any;
   tag: string;
+  badgeLabel?: string;
 };
 
 type RegistrationData = {
@@ -63,6 +77,7 @@ type RegistrationData = {
 
 const STORAGE_REG = "nfil3d_pic2026_reg_v1";
 const STORAGE_LIKES = "nfil3d_pic2026_likes_v2";
+const STORAGE_SOCIAL = "nfil3d_pic2026_social_v1";
 
 const BURST_PARTICLES = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
@@ -109,6 +124,13 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 2,
     judgesRank: 1,
     likes: 418,
+    boosts: 29,
+    fires: 64,
+    badgeLabel: "🔥 HighLevel",
+    comments: [
+      { id: "cm1", user: "@meera_3d", text: "Layer lines are invisible! What nozzle temp did you run?", time: "12m ago" },
+      { id: "cm2", user: "@kabir_fpv", text: "Clean articulation on the joints 👏", time: "28m ago" },
+    ],
     image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-5.png" },
     tag: "Wk 2 #1",
   },
@@ -122,6 +144,12 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 2,
     judgesRank: 2,
     likes: 389,
+    boosts: 19,
+    fires: 42,
+    badgeLabel: "🏆 Top 10",
+    comments: [
+      { id: "cm3", user: "@aarav.prints", text: "That terracotta matte finish looks super crisp!", time: "1h ago" },
+    ],
     image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-2.jpg" },
     tag: "Wk 2 Top 10",
   },
@@ -135,6 +163,12 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 1,
     judgesRank: 3,
     likes: 342,
+    boosts: 14,
+    fires: 31,
+    badgeLabel: "⚡ Silk PLA+",
+    comments: [
+      { id: "cm4", user: "@neha.cad", text: "Zero stringing on the spikes, love it!", time: "3h ago" },
+    ],
     image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-5.jpg" },
     tag: "Wk 1 Winner",
   },
@@ -148,6 +182,10 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 1,
     judgesRank: 4,
     likes: 295,
+    boosts: 11,
+    fires: 27,
+    badgeLabel: "⚙️ Functional",
+    comments: [],
     image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-4.png" },
     tag: "Wk 1 Top 10",
   },
@@ -161,6 +199,10 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 2,
     judgesRank: 5,
     likes: 251,
+    boosts: 8,
+    fires: 18,
+    badgeLabel: "🚀 Speed Print",
+    comments: [],
     image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-3.png" },
     tag: "Wk 2 Top 10",
   },
@@ -174,6 +216,10 @@ const INITIAL_ENTRIES: EntryItem[] = [
     week: 1,
     judgesRank: 6,
     likes: 214,
+    boosts: 6,
+    fires: 15,
+    badgeLabel: "🎨 Pastel",
+    comments: [],
     image: { uri: "https://nfil3d.com/wp-content/uploads/2025/09/Untitled-design-8.png" },
     tag: "Wk 1 Top 10",
   },
@@ -227,7 +273,20 @@ const TIMELINE = [
 
 export default function CommunityTab() {
   const c = useColors();
+  const dark = useIsDark();
   const insets = useSafeAreaInsets();
+
+  const bCard = dark
+    ? { backgroundColor: "#000000", borderColor: "rgba(255,255,255,0.12)" }
+    : { backgroundColor: "#FFFFFF", borderColor: "rgba(20,20,24,0.10)" };
+  const bTitleColor = dark ? "#FFFFFF" : "#141418";
+  const bSubColor = dark ? "rgba(255,255,255,0.85)" : "rgba(20,20,24,0.68)";
+  const bHashColor = dark ? "#F7D347" : "#B45309";
+  const bChipBg = dark ? "rgba(255,255,255,0.14)" : "rgba(20,20,24,0.05)";
+  const bChipVal = dark ? "#F7D347" : "#141418";
+  const bChipLbl = dark ? "rgba(255,255,255,0.8)" : "rgba(20,20,24,0.62)";
+  const bSecBg = dark ? "rgba(255,255,255,0.18)" : "rgba(20,20,24,0.07)";
+  const bSecFg = dark ? "#FFFFFF" : "#141418";
   const { contentW, px, innerW, tileW, gridGap } = useLayout();
   const cardW = tileW;
 
@@ -240,6 +299,13 @@ export default function CommunityTab() {
   const [expandedRule, setExpandedRule] = useState<string | null>("rubric");
   const [tasksOpen, setTasksOpen] = useState(true);
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
+  const [commentEntryId, setCommentEntryId] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [postModalOpen, setPostModalOpen] = useState(false);
+  const [postTitle, setPostTitle] = useState("");
+  const [postMaterial, setPostMaterial] = useState("NFIL3D HS PLA+");
+  const [postPhoto, setPostPhoto] = useState<string | null>(null);
+  const [selectedMaker, setSelectedMaker] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
   const [toastMsg, setToastMsg] = useState("You're in! #NFil3DPIC2026 live updates enabled");
   const [heroIdx, setHeroIdx] = useState(0);
@@ -358,7 +424,82 @@ export default function CommunityTab() {
     (e) => selectedWeek === 0 || e.week === selectedWeek
   );
 
+  const toggleReaction = (id: string, kind: "boost" | "fire") => {
+    setEntries((prev) =>
+      prev.map((e) => {
+        if (e.id !== id) return e;
+        if (kind === "boost") {
+          return { ...e, boosted: !e.boosted, boosts: e.boosted ? Math.max(0, e.boosts - 1) : e.boosts + 1 };
+        }
+        return { ...e, fired: !e.fired, fires: e.fired ? Math.max(0, e.fires - 1) : e.fires + 1 };
+      })
+    );
+  };
+
+  const submitComment = () => {
+    const txt = commentDraft.trim();
+    if (!txt || !commentEntryId) return;
+    const newComment: ProjectComment = {
+      id: "cm-" + Date.now(),
+      user: reg.instagram ? (reg.instagram.startsWith("@") ? reg.instagram : `@${reg.instagram}`) : "@maker_you",
+      text: txt,
+      time: "Just now",
+    };
+    setEntries((prev) =>
+      prev.map((e) => (e.id === commentEntryId ? { ...e, comments: [newComment, ...e.comments] } : e))
+    );
+    setCommentDraft("");
+  };
+
+  const shareProject = async (item: EntryItem) => {
+    try {
+      await Share.share({
+        message: `Check out "${item.title}" by ${item.handle} printed with ${item.material} on NFIL3D #NFil3DPIC2026!`,
+      });
+    } catch {}
+  };
+
+  const pickProjectPhoto = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.75,
+    });
+    if (!res.canceled && res.assets[0]) setPostPhoto(res.assets[0].uri);
+  };
+
+  const submitProject = () => {
+    if (!postTitle.trim()) {
+      Alert.alert("Project title required", "Enter a title for your 3D print project.");
+      return;
+    }
+    const created: EntryItem = {
+      id: "u-" + Date.now(),
+      title: postTitle.trim(),
+      creator: reg.name || "You",
+      handle: reg.instagram ? (reg.instagram.startsWith("@") ? reg.instagram : `@${reg.instagram}`) : "@maker_you",
+      city: reg.city || "India",
+      material: postMaterial.trim() || "NFIL3D HS PLA+",
+      week: 2,
+      judgesRank: 4,
+      likes: 1,
+      liked: true,
+      boosts: 1,
+      boosted: true,
+      fires: 1,
+      fired: true,
+      comments: [],
+      image: postPhoto ? { uri: postPhoto } : require("../../assets/welcome/model.png"),
+      tag: "New Project",
+      badgeLabel: "✨ New Drop",
+    };
+    setEntries((prev) => [created, ...prev]);
+    setPostTitle("");
+    setPostPhoto(null);
+    setPostModalOpen(false);
+  };
+
   const activeEntry = rankedEntries.find((e) => e.id === activeEntryId) ?? null;
+  const commentEntry = entries.find((e) => e.id === commentEntryId) ?? null;
 
   const handleSubmitRegistration = () => {
     if (!reg.name.trim() || !reg.instagram.trim() || !reg.orderId.trim()) {
@@ -493,114 +634,106 @@ export default function CommunityTab() {
             style={{ borderRadius: 20, overflow: "hidden" }}
           >
             {/* Slide 1: Grand Prize Pool */}
-            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={HERO.printers.dark} style={st.heroImg} contentFit="cover" />
-              <View style={st.heroOverlay} />
+            <View style={[st.heroCard, bCard, { width: bannerW, marginBottom: 0 }]}>
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
                   <View style={st.livePill}>
                     <View style={st.liveDot} />
                     <Text style={st.livePillT}>₹1,10,100 PRIZE POOL</Text>
                   </View>
-                  <Text style={st.hashT}>7 WINNERS</Text>
+                  <Text style={[st.hashT, { color: bHashColor }]}>7 WINNERS</Text>
                 </View>
-                <Text style={st.heroTitle}>Print India Challenge 2026</Text>
+                <Text style={[st.heroTitle, { color: bTitleColor }]}>Print India Challenge 2026</Text>
                 <View style={st.prizeRow}>
-                  <View style={st.prizeChip}>
-                    <Text style={st.prizeVal}>₹1,00,000</Text>
-                    <Text style={st.prizeLbl}>Grand</Text>
+                  <View style={[st.prizeChip, { backgroundColor: bChipBg }]}>
+                    <Text style={[st.prizeVal, { color: bChipVal }]}>₹1,00,000</Text>
+                    <Text style={[st.prizeLbl, { color: bChipLbl }]}>Grand</Text>
                   </View>
-                  <View style={st.prizeChip}>
-                    <Text style={st.prizeVal}>₹5,100</Text>
-                    <Text style={st.prizeLbl}>Top Engage</Text>
+                  <View style={[st.prizeChip, { backgroundColor: bChipBg }]}>
+                    <Text style={[st.prizeVal, { color: bChipVal }]}>₹5,100</Text>
+                    <Text style={[st.prizeLbl, { color: bChipLbl }]}>Top Engage</Text>
                   </View>
-                  <View style={st.prizeChip}>
-                    <Text style={st.prizeVal}>5×₹1,000</Text>
-                    <Text style={st.prizeLbl}>Share</Text>
+                  <View style={[st.prizeChip, { backgroundColor: bChipBg }]}>
+                    <Text style={[st.prizeVal, { color: bChipVal }]}>5×₹1,000</Text>
+                    <Text style={[st.prizeLbl, { color: bChipLbl }]}>Share</Text>
                   </View>
                 </View>
                 <View style={st.heroActions}>
                   <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
                     <Text style={st.heroPrimaryT}>{reg.registered ? "My Pass ✓" : "Register"}</Text>
                   </Pressable>
-                  <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
-                    <Ionicons name="share-social-outline" size={15} color="#FFF" />
+                  <Pressable style={[st.heroSecBtn, { backgroundColor: bSecBg }]} onPress={shareChallenge}>
+                    <Ionicons name="share-social-outline" size={15} color={bSecFg} />
                   </Pressable>
                   <Pressable
-                    style={st.heroSecBtn}
+                    style={[st.heroSecBtn, { backgroundColor: bSecBg }]}
                     onPress={() => Linking.openURL("https://www.instagram.com/nfil3d/")}
                   >
-                    <Ionicons name="logo-instagram" size={15} color="#FFF" />
+                    <Ionicons name="logo-instagram" size={15} color={bSecFg} />
                   </Pressable>
                 </View>
               </View>
             </View>
 
             {/* Slide 2: 50% Judges + 50% Audience Vote */}
-            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={require("../../assets/banners/login-printers-studio2.webp")} style={st.heroImg} contentFit="cover" />
-              <View style={st.heroOverlay} />
+            <View style={[st.heroCard, bCard, { width: bannerW, marginBottom: 0 }]}>
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
                   <View style={[st.livePill, { backgroundColor: "#3B82F6" }]}>
                     <Text style={st.livePillT}>FAIR 10-PT SCORING</Text>
                   </View>
-                  <Text style={st.hashT}>50 / 50 SPLIT</Text>
+                  <Text style={[st.hashT, { color: bHashColor }]}>50 / 50 SPLIT</Text>
                 </View>
-                <Text style={st.heroTitle}>50% Judges + 50% Audience</Text>
-                <Text style={st.heroBannerSub}>
+                <Text style={[st.heroTitle, { color: bTitleColor }]}>50% Judges + 50% Audience</Text>
+                <Text style={[st.heroBannerSub, { color: bSubColor }]}>
                   Expert panel (Karan Sethi, Shraddha Mamidala &amp; 3 design leaders) + live community votes.
                 </Text>
                 <View style={st.heroActions}>
                   <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Leaderboard")}>
                     <Text style={st.heroPrimaryT}>Vote Top 10 →</Text>
                   </Pressable>
-                  <Pressable style={st.heroSecBtn} onPress={() => setSubTab("Rules")}>
-                    <Text style={st.heroSecT}>Judges</Text>
+                  <Pressable style={[st.heroSecBtn, { backgroundColor: bSecBg }]} onPress={() => setSubTab("Rules")}>
+                    <Text style={[st.heroSecT, { color: bSecFg }]}>Judges</Text>
                   </Pressable>
                 </View>
               </View>
             </View>
 
             {/* Slide 3: Weekly Top 10 & Story Rewards */}
-            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={require("../../assets/banners/login-pens-studio.webp")} style={st.heroImg} contentFit="cover" contentPosition="top" />
-              <View style={st.heroOverlay} />
+            <View style={[st.heroCard, bCard, { width: bannerW, marginBottom: 0 }]}>
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
                   <View style={[st.livePill, { backgroundColor: "#D6409F" }]}>
                     <Text style={st.livePillT}>WEEKLY TOP 10</Text>
                   </View>
-                  <Text style={st.hashT}>ENGAGEMENT PRIZES</Text>
+                  <Text style={[st.hashT, { color: bHashColor }]}>ENGAGEMENT PRIZES</Text>
                 </View>
-                <Text style={st.heroTitle}>Tag 5 Friends &amp; Repost</Text>
-                <Text style={st.heroBannerSub}>
+                <Text style={[st.heroTitle, { color: bTitleColor }]}>Tag 5 Friends &amp; Repost</Text>
+                <Text style={[st.heroBannerSub, { color: bSubColor }]}>
                   Follow @nfil3d, comment, tag 5 friends, and repost to Story for ₹5,100 + 5×₹1,000!
                 </Text>
                 <View style={st.heroActions}>
                   <Pressable style={st.heroPrimaryBtn} onPress={() => setSubTab("Register")}>
                     <Text style={st.heroPrimaryT}>Checklist ({completedTasks}/5)</Text>
                   </Pressable>
-                  <Pressable style={st.heroSecBtn} onPress={shareChallenge}>
-                    <Ionicons name="share-social-outline" size={15} color="#FFF" />
+                  <Pressable style={[st.heroSecBtn, { backgroundColor: bSecBg }]} onPress={shareChallenge}>
+                    <Ionicons name="share-social-outline" size={15} color={bSecFg} />
                   </Pressable>
                 </View>
               </View>
             </View>
 
             {/* Slide 4: Spool Proof & 1,000+ Entries */}
-            <View style={[st.heroCard, { width: bannerW, marginBottom: 0 }]}>
-              <Image source={HERO.printers.light} style={st.heroImg} contentFit="cover" />
-              <View style={st.heroOverlay} />
+            <View style={[st.heroCard, bCard, { width: bannerW, marginBottom: 0 }]}>
               <View style={st.heroContent}>
                 <View style={st.rowBetween}>
                   <View style={[st.livePill, { backgroundColor: "#10B981" }]}>
                     <Text style={st.livePillT}>1,000+ ENTRIES GOAL</Text>
                   </View>
-                  <Text style={st.hashT}>1–31 JULY</Text>
+                  <Text style={[st.hashT, { color: bHashColor }]}>1–31 JULY</Text>
                 </View>
-                <Text style={st.heroTitle}>Show Your N-Fil3D Spool</Text>
-                <Text style={st.heroBannerSub}>
+                <Text style={[st.heroTitle, { color: bTitleColor }]}>Show Your N-Fil3D Spool</Text>
+                <Text style={[st.heroBannerSub, { color: bSubColor }]}>
                   Post your 3D print reel/carousel on Instagram with the N-Fil3D spool visible &amp; Order ID proof.
                 </Text>
                 <View style={st.heroActions}>
@@ -654,10 +787,185 @@ export default function CommunityTab() {
           })}
         </View>
 
-        {/* TAB 1: VISUAL FEED (Grouped Updates + Photo Grid) */}
+        {/* TAB 1: DESIGNERS-STYLE SOCIAL FEED (Maker Stories + Project Cards + Likes/Comments/Share) */}
         {subTab === "Feed" && (
-          <View style={{ gap: 22 }}>
-            {/* Single Common-Region Card for Live Updates */}
+          <View style={{ gap: 20 }}>
+            {/* Top Maker Stories Strip (Live Makers + Circular Story Rings) */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 14, paddingVertical: 6, alignItems: "flex-start" }}
+            >
+              <Pressable
+                onPress={() => setSelectedMaker(null)}
+                style={({ pressed }) => [st.storyItem, pressed && { transform: [{ scale: 0.94 }] }]}
+              >
+                <View style={[st.liveMakersRing, !selectedMaker && { borderColor: "#6366F1" }]}>
+                  <View style={st.liveAvatarStack}>
+                    <View style={[st.stackAvatar, { backgroundColor: "#FF521B", zIndex: 3 }]}>
+                      <Text style={st.stackAvT}>A</Text>
+                    </View>
+                    <View style={[st.stackAvatar, { backgroundColor: "#3B82F6", marginLeft: -10, zIndex: 2 }]}>
+                      <Text style={st.stackAvT}>S</Text>
+                    </View>
+                    <View style={[st.stackAvatar, { backgroundColor: "#10B981", marginLeft: -10, zIndex: 1 }]}>
+                      <Text style={st.stackAvT}>R</Text>
+                    </View>
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#3B82F6" }} />
+                  <Text style={[st.storyLbl, { color: c.label }]}>Live Makers</Text>
+                </View>
+              </Pressable>
+
+              {rankedEntries.map((m) => {
+                const active = selectedMaker === m.handle;
+                return (
+                  <Pressable
+                    key={m.id}
+                    onPress={() => setSelectedMaker(active ? null : m.handle)}
+                    style={({ pressed }) => [st.storyItem, pressed && { transform: [{ scale: 0.94 }] }]}
+                  >
+                    <View style={[st.storyRing, active && { borderColor: "#FF521B", borderWidth: 2.5 }]}>
+                      <Image source={m.image} style={st.storyAvImg} contentFit="cover" />
+                    </View>
+                    <Text numberOfLines={1} style={[st.storyLbl, { color: active ? "#FF521B" : c.label2 }]}>
+                      {m.handle.replace("@", "")}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Maker Projects Feed */}
+            <View style={{ gap: 18 }}>
+              <View style={st.rowBetween}>
+                <Text style={[st.secTitle, { color: c.label }]}>Maker Projects</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  {([0, 1, 2] as const).map((w) => (
+                    <Pressable
+                      key={w}
+                      onPress={() => setSelectedWeek(w)}
+                      style={[
+                        st.wkPill,
+                        { backgroundColor: selectedWeek === w ? "#F7D347" : c.fill },
+                      ]}
+                    >
+                      <Text style={{ color: selectedWeek === w ? "#141418" : c.label2, fontSize: 11, fontWeight: "700" }}>
+                        {w === 0 ? "All" : `Wk ${w}`}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  <Pressable
+                    onPress={() => setPostModalOpen(true)}
+                    style={({ pressed }) => [st.postProjBtn, pressed && { transform: [{ scale: 0.95 }] }]}
+                  >
+                    <Ionicons name="add" size={14} color="#FFFFFF" />
+                    <Text style={st.postProjBtnT}>Post</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {(selectedMaker ? weeklyFiltered.filter((x) => x.handle === selectedMaker) : weeklyFiltered).map((item, idx) => (
+                <View key={item.id} style={st.socialCard}>
+                  {/* Author Header Row */}
+                  <View style={st.rowBetween}>
+                    <Pressable onPress={() => setActiveEntryId(item.id)} style={{ flexDirection: "row", alignItems: "center", gap: 9, flex: 1 }}>
+                      <View style={[st.authorAv, { backgroundColor: c.fill }]}>
+                        <Image source={item.image} style={{ width: "100%", height: "100%" }} contentFit="cover" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={1} style={{ color: c.label, fontSize: 13.5, fontWeight: "700" }}>
+                          {item.handle.replace("@", "")}
+                        </Text>
+                        <Text numberOfLines={1} style={{ color: c.label2, fontSize: 11 }}>
+                          {item.city} · {item.material}
+                        </Text>
+                      </View>
+                    </Pressable>
+                    <View style={st.levelPill}>
+                      <Text style={st.levelPillT}>{item.badgeLabel ?? `#${idx + 1} · ${item.finalScore}/10`}</Text>
+                    </View>
+                  </View>
+
+                  {/* Large Rounded Showcase Card */}
+                  <Pressable
+                    onPress={() => setActiveEntryId(item.id)}
+                    style={({ pressed }) => [
+                      st.showcaseBox,
+                      { backgroundColor: c.card, borderColor: c.sep },
+                      pressed && { transform: [{ scale: 0.985 }] },
+                    ]}
+                  >
+                    <Image source={item.image} style={st.showcaseImg} contentFit="contain" />
+                    <View style={st.showcaseOverlay}>
+                      <Text numberOfLines={1} style={st.showcaseTitle}>{item.title}</Text>
+                      <View style={st.showcaseScorePill}>
+                        <Text style={st.showcaseScoreT}>#{idx + 1} · {item.finalScore}/10</Text>
+                      </View>
+                    </View>
+                  </Pressable>
+
+                  {/* Bottom Interactive Pill Reactions: Boost, Like, Fire, Comment, Share */}
+                  <View style={st.reactRow}>
+                    <Pressable
+                      onPress={() => toggleReaction(item.id, "boost")}
+                      style={({ pressed }) => [
+                        st.reactPill,
+                        { backgroundColor: item.boosted ? "rgba(99,102,241,0.16)" : c.fill },
+                        pressed && { transform: [{ scale: 0.93 }] },
+                      ]}
+                    >
+                      <Text style={st.reactEmoji}>🚀</Text>
+                      <Text style={[st.reactNum, { color: item.boosted ? "#6366F1" : c.label }]}>{item.boosts}</Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => toggleLike(item.id)}
+                      style={({ pressed }) => [
+                        st.reactPill,
+                        { backgroundColor: item.liked ? "rgba(247,211,71,0.28)" : c.fill },
+                        pressed && { transform: [{ scale: 0.93 }] },
+                      ]}
+                    >
+                      <Text style={st.reactEmoji}>👍</Text>
+                      <Text style={[st.reactNum, { color: item.liked ? (dark ? "#F7D347" : "#B45309") : c.label }]}>{item.likes}</Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => toggleReaction(item.id, "fire")}
+                      style={({ pressed }) => [
+                        st.reactPill,
+                        { backgroundColor: item.fired ? "rgba(255,82,27,0.16)" : c.fill },
+                        pressed && { transform: [{ scale: 0.93 }] },
+                      ]}
+                    >
+                      <Text style={st.reactEmoji}>🔥</Text>
+                      <Text style={[st.reactNum, { color: item.fired ? "#FF521B" : c.label }]}>{item.fires}</Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => setCommentEntryId(item.id)}
+                      style={({ pressed }) => [st.reactPill, { backgroundColor: c.fill }, pressed && { transform: [{ scale: 0.93 }] }]}
+                    >
+                      <Ionicons name="chatbubble-outline" size={13} color={c.label} />
+                      <Text style={[st.reactNum, { color: c.label }]}>{item.comments.length}</Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => shareProject(item)}
+                      style={({ pressed }) => [st.reactPill, { backgroundColor: c.fill, marginLeft: "auto" }, pressed && { transform: [{ scale: 0.93 }] }]}
+                    >
+                      <Ionicons name="share-outline" size={14} color={c.label} />
+                      <Text style={[st.reactNum, { color: c.label }]}>Share</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            {/* Compact Live Updates Accordion */}
             <View style={{ gap: 10 }}>
               <Text style={[st.secTitle, { color: c.label }]}>Live Updates</Text>
               <View style={[st.updatesGroup, { backgroundColor: c.card, borderColor: c.sep }]}>
@@ -688,78 +996,6 @@ export default function CommunityTab() {
                     </Pressable>
                   );
                 })}
-              </View>
-            </View>
-
-            {/* Weekly Top 10 Photo Grid */}
-            <View style={{ gap: 10 }}>
-              <View style={st.rowBetween}>
-                <Text style={[st.secTitle, { color: c.label }]}>Weekly Top 10</Text>
-                <View style={{ flexDirection: "row", gap: 6 }}>
-                  {([0, 1, 2] as const).map((w) => (
-                    <Pressable
-                      key={w}
-                      onPress={() => setSelectedWeek(w)}
-                      style={[
-                        st.wkPill,
-                        { backgroundColor: selectedWeek === w ? "#F7D347" : c.fill },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          color: selectedWeek === w ? "#141418" : c.label2,
-                          fontSize: 11,
-                          fontWeight: "700",
-                        }}
-                      >
-                        {w === 0 ? "All" : `Wk ${w}`}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              <View style={[st.grid, { gap: gridGap }]}>
-                {weeklyFiltered.map((item, idx) => (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => setActiveEntryId(item.id)}
-                    style={[st.gridCard, { width: cardW, backgroundColor: c.card, borderColor: c.sep }]}
-                  >
-                    <View style={st.imgBox}>
-                      <Image source={item.image} style={st.cardImg} contentFit="contain" />
-                      <View style={st.rankTag}>
-                        <Text style={st.rankTagT}>#{idx + 1} · {item.finalScore}/10</Text>
-                      </View>
-                    </View>
-                    <View style={{ padding: 10, gap: 4 }}>
-                      <Text style={{ color: c.label, fontSize: 13, fontWeight: "700" }} numberOfLines={1}>
-                        {item.title}
-                      </Text>
-                      <View style={st.rowBetween}>
-                        <Text style={{ color: c.label2, fontSize: 11 }} numberOfLines={1}>
-                          {item.handle}
-                        </Text>
-                        <Pressable
-                          onPress={(ev) => {
-                            ev.stopPropagation();
-                            toggleLike(item.id);
-                          }}
-                          style={{ flexDirection: "row", alignItems: "center", gap: 3 }}
-                        >
-                          <Ionicons
-                            name={item.liked ? "heart" : "heart-outline"}
-                            size={14}
-                            color={item.liked ? "#FF521B" : c.label2}
-                          />
-                          <Text style={{ color: item.liked ? "#FF521B" : c.label2, fontSize: 11.5, fontWeight: "700" }}>
-                            {item.likes}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  </Pressable>
-                ))}
               </View>
             </View>
           </View>
@@ -1099,12 +1335,142 @@ export default function CommunityTab() {
           )}
         </View>
       </Modal>
+      {/* Comments Modal */}
+      <Modal
+        visible={!!commentEntry}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCommentEntryId(null)}
+      >
+        <View style={st.modalBackdrop}>
+          {commentEntry && (
+            <View style={[st.modalCard, { backgroundColor: c.card, padding: 18, gap: 12 }]}>
+              <View style={st.rowBetween}>
+                <Text style={{ color: c.label, fontSize: 16.5, fontWeight: "800" }}>
+                  Comments · {commentEntry.title}
+                </Text>
+                <Pressable onPress={() => setCommentEntryId(null)} hitSlop={8}>
+                  <Ionicons name="close" size={20} color={c.label2} />
+                </Pressable>
+              </View>
+              <ScrollView style={{ maxHeight: 220 }} contentContainerStyle={{ gap: 10 }}>
+                {commentEntry.comments.length === 0 ? (
+                  <Text style={{ color: c.label2, fontSize: 13, paddingVertical: 14, textAlign: "center" }}>
+                    No comments yet — be the first maker to comment!
+                  </Text>
+                ) : (
+                  commentEntry.comments.map((cm) => (
+                    <View key={cm.id} style={[st.cmRow, { backgroundColor: c.fill }]}>
+                      <View style={st.rowBetween}>
+                        <Text style={{ color: c.label, fontSize: 12, fontWeight: "800" }}>{cm.user}</Text>
+                        <Text style={{ color: c.label2, fontSize: 10.5 }}>{cm.time}</Text>
+                      </View>
+                      <Text style={{ color: c.label, fontSize: 12.5, lineHeight: 17 }}>{cm.text}</Text>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+              <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                <TextInput
+                  value={commentDraft}
+                  onChangeText={setCommentDraft}
+                  placeholder="Write a comment..."
+                  placeholderTextColor={c.label2}
+                  style={[st.cmInput, { color: c.label, backgroundColor: c.fill }]}
+                />
+                <Pressable onPress={submitComment} style={st.cmSend}>
+                  <Ionicons name="send" size={16} color="#141418" />
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </View>
+      </Modal>
+
+      {/* Post Project Modal */}
+      <Modal
+        visible={postModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPostModalOpen(false)}
+      >
+        <View style={st.modalBackdrop}>
+          <View style={[st.modalCard, { backgroundColor: c.card, padding: 18, gap: 12 }]}>
+            <View style={st.rowBetween}>
+              <Text style={{ color: c.label, fontSize: 17.5, fontWeight: "800" }}>Share Your 3D Print</Text>
+              <Pressable onPress={() => setPostModalOpen(false)} hitSlop={8}>
+                <Ionicons name="close" size={20} color={c.label2} />
+              </Pressable>
+            </View>
+            <TextInput
+              value={postTitle}
+              onChangeText={setPostTitle}
+              placeholder="Project title (e.g. Articulated Dragon)"
+              placeholderTextColor={c.label2}
+              style={[st.cmInput, { color: c.label, backgroundColor: c.fill, flex: 0, width: "100%" }]}
+            />
+            <TextInput
+              value={postMaterial}
+              onChangeText={setPostMaterial}
+              placeholder="NFIL3D Filament used"
+              placeholderTextColor={c.label2}
+              style={[st.cmInput, { color: c.label, backgroundColor: c.fill, flex: 0, width: "100%" }]}
+            />
+            <Pressable onPress={pickProjectPhoto} style={[st.cmRow, { backgroundColor: c.fill, flexDirection: "row", alignItems: "center", gap: 8 }]}>
+              <Ionicons name="image-outline" size={18} color="#3B82F6" />
+              <Text style={{ color: c.label, fontSize: 13, fontWeight: "600" }}>
+                {postPhoto ? "Print photo attached ✓" : "Attach 3D print photo"}
+              </Text>
+            </Pressable>
+            <Pressable onPress={submitProject} style={st.postSubmitBtn}>
+              <Text style={{ color: "#141418", fontSize: 14.5, fontWeight: "800" }}>Publish to Community</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const st = StyleSheet.create({
   root: { flex: 1 },
+  storyItem: { alignItems: "center", gap: 5, width: 64 },
+  liveMakersRing: {
+    height: 54,
+    paddingHorizontal: 8,
+    borderRadius: 27,
+    borderWidth: 2,
+    borderColor: "#8B5CF6",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(99,102,241,0.08)",
+  },
+  liveAvatarStack: { flexDirection: "row", alignItems: "center" },
+  stackAvatar: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: "#FFF", alignItems: "center", justifyContent: "center" },
+  stackAvT: { color: "#FFF", fontSize: 12, fontWeight: "800" },
+  storyRing: { width: 54, height: 54, borderRadius: 27, borderWidth: 2, borderColor: "#8B5CF6", padding: 2, overflow: "hidden" },
+  storyAvImg: { width: "100%", height: "100%", borderRadius: 24 },
+  storyLbl: { fontSize: 11, fontWeight: "600" },
+  postProjBtn: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#FF521B", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  postProjBtnT: { color: "#FFF", fontSize: 11.5, fontWeight: "800" },
+  socialCard: { gap: 10 },
+  authorAv: { width: 32, height: 32, borderRadius: 16, overflow: "hidden" },
+  levelPill: { backgroundColor: "rgba(245,158,11,0.16)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  levelPillT: { color: "#D97706", fontSize: 11, fontWeight: "700" },
+  showcaseBox: { height: 236, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden", position: "relative" },
+  showcaseImg: { width: "100%", height: "100%" },
+  showcaseOverlay: { position: "absolute", left: 12, right: 12, bottom: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  showcaseTitle: { flex: 1, color: "#FFF", fontSize: 14, fontWeight: "800", backgroundColor: "rgba(18,18,22,0.78)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden" },
+  showcaseScorePill: { backgroundColor: "rgba(18,18,22,0.85)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
+  showcaseScoreT: { color: "#F7D347", fontSize: 11, fontWeight: "800" },
+  reactRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  reactPill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  reactEmoji: { fontSize: 12.5 },
+  reactNum: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  cmRow: { borderRadius: 12, padding: 10, gap: 3 },
+  cmInput: { flex: 1, height: 42, borderRadius: 12, paddingHorizontal: 12, fontSize: 13.5 },
+  cmSend: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#F7D347", alignItems: "center", justifyContent: "center" },
+  postSubmitBtn: { height: 46, borderRadius: 999, backgroundColor: "#F7D347", alignItems: "center", justifyContent: "center" },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 },
   pageTitle: { fontSize: 22, fontWeight: "800", letterSpacing: -0.5 },
   interestBtn: {
@@ -1119,12 +1485,12 @@ const st = StyleSheet.create({
   heroCard: {
     borderRadius: 20,
     overflow: "hidden",
-    backgroundColor: "#141418",
+    backgroundColor: "#000000",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
     marginBottom: 14,
     minHeight: 196,
   },
-  heroImg: { ...StyleSheet.absoluteFillObject },
-  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12,12,16,0.72)" },
   heroContent: { padding: 15, gap: 10 },
   livePill: {
     flexDirection: "row",
@@ -1170,8 +1536,8 @@ const st = StyleSheet.create({
   heroBannerSub: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, lineHeight: 18 },
   dotRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 8 },
   dot: { height: 6, borderRadius: 3 },
-  segTrack: { flexDirection: "row", padding: 4, borderRadius: 14, gap: 4, marginBottom: 18 },
-  segPill: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 8, borderRadius: 10 },
+  segTrack: { flexDirection: "row", padding: 5, borderRadius: 16, gap: 4, marginBottom: 18, overflow: "visible" },
+  segPill: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 9, borderRadius: 11 },
   updatesGroup: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
   updateItem: { paddingHorizontal: 14, paddingVertical: 13, gap: 4 },
   subTabRow: { gap: 8, paddingBottom: 14, paddingRight: 8 },

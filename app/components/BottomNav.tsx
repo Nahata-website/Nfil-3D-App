@@ -1,4 +1,4 @@
-// Reusable 6-tab FloatingPillDock for non-tab routes like /quiz.
+// Reusable 4-tab FloatingPillDock for non-tab routes like /quiz.
 import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -9,10 +9,8 @@ import { useLayout } from "../lib/layout";
 const ITEMS = [
   { key: "index", route: "/(tabs)", active: "home", inactive: "home-outline", label: "Home" },
   { key: "shop", route: "/(tabs)/shop", active: "grid", inactive: "grid-outline", label: "Shop" },
-  { key: "models", route: "/(tabs)/models", active: "cube", inactive: "cube-outline", label: "Models" },
-  { key: "community", route: "/(tabs)/community", active: "trophy", inactive: "trophy-outline", label: "Community" },
-  { key: "learn", route: "/(tabs)/learn", active: "book", inactive: "book-outline", label: "Learn" },
-  { key: "profile", route: "/(tabs)/profile", active: "person", inactive: "person-outline", label: "Profile" },
+  { key: "community", route: "/(tabs)/community", active: "trophy", inactive: "trophy-outline", label: "Competition" },
+  { key: "profile", route: "/(tabs)/profile", active: "person", inactive: "person-outline", label: "User" },
 ] as const;
 
 export default function BottomNav({ active = "learn" }: { active?: string }) {

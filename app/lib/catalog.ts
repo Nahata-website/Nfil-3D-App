@@ -5,13 +5,14 @@ import { supabase } from "./supabase";
 // The website files many filaments under ranges like "Premium HS PLA+" or
 // "PETG Clear Series", and 3D pen refill packs under filaments, so items are
 // sorted by their stored category and, where that's missing, by name.
-export type ShopCat = "filament" | "printer" | "pen";
-export type ItemKind = ShopCat | "model";
+export type ShopCat = "filament" | "printer" | "pen" | "model";
+export type ItemKind = ShopCat;
 
 export const SHOP_CATS: { key: ShopCat; label: string; icon: string }[] = [
   { key: "filament", label: "Filaments", icon: "color-filter-outline" },
   { key: "printer", label: "3D Printers", icon: "print-outline" },
   { key: "pen", label: "3D Pens", icon: "brush-outline" },
+  { key: "model", label: "3D Models", icon: "cube-outline" },
 ];
 
 const MODEL_RE = /printable models|stl files|printer files|papercraft|3d models/i;
@@ -36,7 +37,7 @@ export function shopCategory(p: { name: string; category?: string | null }): Sho
 }
 
 export function isShopCat(v: unknown): v is ShopCat {
-  return v === "filament" || v === "printer" || v === "pen";
+  return v === "filament" || v === "printer" || v === "pen" || v === "model";
 }
 
 // NFIL3D's own printers lead the 3D Printers category, in this order.

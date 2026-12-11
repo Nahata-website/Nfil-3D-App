@@ -151,7 +151,7 @@ export default function Profile() {
           <Cell icon="cube-outline" label="My orders" color="#34C759" hint={orders} onPress={() => router.push("/orders")} />
           <Cell icon="card-outline" label="Payment & UPI" color="#5856D6" hint="UPI / COD" onPress={() => router.push("/payment-methods")} />
           <Cell icon="location-outline" label="Addresses" color="#007AFF" onPress={() => router.push("/address")} />
-          <Cell icon="grid-outline" label="Categories" color="#FF9500" hint="3" onPress={() => router.push("/(tabs)/shop")} />
+          <Cell icon="grid-outline" label="Categories" color="#FF9500" hint="4" onPress={() => router.push("/(tabs)/shop")} />
           <Cell icon="cash-outline" label="Main Currency" color="#12A594" hint="INR ₹" onPress={() => router.push("/settings")} />
           <Cell icon="trophy-outline" label="Rewards and quiz" color="#F7D347" onPress={() => router.push("/quiz")} />
           <Cell icon="heart-outline" label="Saved" color="#FF2D55" hint={savedCount} onPress={() => router.push("/saved")} />
@@ -166,7 +166,8 @@ export default function Profile() {
 
         <Text style={[s.secLabel, { color: c.label }]}>Tools & Support</Text>
         <View style={[s.group, { backgroundColor: c.card, borderColor: c.sep }]}>
-          <Cell first icon="calculator-outline" label="Print Cost Calculator" color="#F59E0B" onPress={() => router.push("/filament-calculator")} />
+          <Cell first icon="book-outline" label="Learn 3D Printing" color="#10B981" hint="Guides & Tips" onPress={() => router.push("/(tabs)/learn")} />
+          <Cell icon="calculator-outline" label="Print Cost Calculator" color="#F59E0B" onPress={() => router.push("/filament-calculator")} />
           <Cell icon="flame-outline" label="Material & Nozzle Guide" color="#FF521B" onPress={() => router.push("/filament-guide")} />
           <Cell icon="help-buoy-outline" label="Help & Support" color="#0A84FF" onPress={() => router.push("/support")} />
           <Cell icon="information-circle-outline" label="About NFIL3D" color="#5856D6" hint="v1.0.0" onPress={() => router.push("/about")} />

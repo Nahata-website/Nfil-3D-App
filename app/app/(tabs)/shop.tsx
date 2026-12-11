@@ -10,10 +10,12 @@ import Header, { HEADER_H } from "../../components/Header";
 import LiquidGlass from "../../components/LiquidGlass";
 import ProductCard, { Product } from "../../components/ProductCard";
 import { ProductGridSkeleton } from "../../components/Skeleton";
+import ModelsContent from "../../components/ModelsContent";
 import { SHOP_CATS, ShopCat, fetchCatalog, isShopCat, pinRank, shopCategory } from "../../lib/catalog";
 
 const MATERIALS = ["All", "PLA+", "PETG", "TPU", "Nylon", "ABS", "rPLA"];
-const CAT_TINTS: Record<ShopCat, string> = { filament: "#FF521B", printer: "#3B82F6", pen: "#A855F7" };
+const RECOMMENDED_SEARCHES = ["HS PLA+", "PETG", "N1", "3D Pen", "Rainbow", "TPU"];
+const CAT_TINTS: Record<ShopCat, string> = { filament: "#FF521B", printer: "#3B82F6", pen: "#A855F7", model: "#10B981" };
 type SortBy = "featured" | "price_asc" | "price_desc";
 
 export default function Shop() {
@@ -94,7 +96,7 @@ export default function Shop() {
         <FlatList
           ref={listRef}
           key={`shop-${cols}`}
-          data={list}
+          data={cat === "model" && query.length === 0 ? [] : list}
           numColumns={cols}
           keyExtractor={(p) => p.id}
           initialNumToRender={8}
@@ -138,6 +140,42 @@ export default function Shop() {
                   </Pressable>
                 )}
               </LiquidGlass>
+              {/* Live Search Activity / Recommended Searches */}
+              {query.length > 0 ? (
+                <View style={[styles.liveSearchBar, { backgroundColor: c.card, borderColor: c.sep }]}>
+                  <View style={styles.liveSearchDot} />
+                  <Text style={{ color: c.label, fontSize: 12, fontWeight: "700", flex: 1 }}>
+                    LIVE SEARCH · {list.length} {list.length === 1 ? "match" : "matches"} for &ldquo;{query.trim()}&rdquo;
+                  </Text>
+                  <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                    <Text style={{ color: "#FF521B", fontSize: 12, fontWeight: "700" }}>Clear</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <FlatList
+                  horizontal
+                  data={RECOMMENDED_SEARCHES}
+                  keyExtractor={(item) => item}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8, paddingVertical: 6, paddingHorizontal: 2, alignItems: "center" }}
+                  ListHeaderComponent={
+                    <Text style={{ color: c.label2, fontSize: 11.5, fontWeight: "700", marginRight: 2 }}>Try:</Text>
+                  }
+                  renderItem={({ item }) => (
+                    <Pressable
+                      onPress={() => setQuery(item)}
+                      style={({ pressed }) => [
+                        styles.recChip,
+                        { backgroundColor: c.fill },
+                        pressed && { transform: [{ scale: 0.95 }], opacity: 0.85 },
+                      ]}
+                    >
+                      <Ionicons name="trending-up" size={12} color="#FF521B" />
+                      <Text style={{ color: c.label, fontSize: 11.5, fontWeight: "600" }}>{item}</Text>
+                    </Pressable>
+                  )}
+                />
+              )}
               {query.length === 0 && (
                 <View style={styles.cats}>
                   {SHOP_CATS.map((sc) => {
@@ -159,9 +197,9 @@ export default function Shop() {
                           ]}
                         >
                           <View style={[styles.catSquircle, { backgroundColor: on ? tint : `${tint}22` }]}>
-                            <Ionicons name={sc.icon as any} size={17} color={on ? "#FFFFFF" : tint} />
+                            <Ionicons name={sc.icon as any} size={21} color={on ? "#FFFFFF" : tint} />
                           </View>
-                          <Text numberOfLines={1} style={{ color: c.label, fontWeight: on ? "800" : "600", fontSize: 12.5 }}>
+                          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: c.label, fontWeight: on ? "800" : "600", fontSize: 11.5 }}>
                             {sc.label}
                           </Text>
                         </LiquidGlass>
@@ -176,7 +214,7 @@ export default function Shop() {
                   data={MATERIALS}
                   keyExtractor={(m) => m}
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8 }}
+                  contentContainerStyle={{ gap: 8, paddingVertical: 6, paddingHorizontal: 2 }}
                   renderItem={({ item }) => {
                     const on = mat === item;
                     return on ? (
@@ -193,6 +231,7 @@ export default function Shop() {
                   }}
                 />
               )}
+              {(cat !== "model" || query.length > 0) && (
               <View style={styles.filterRow}>
                 <Text style={{ color: c.label2, fontSize: 13 }}>
                   {list.length} {list.length === 1 ? "product" : "products"}
@@ -229,6 +268,7 @@ export default function Shop() {
                   </Pressable>
                 </View>
               </View>
+              )}
             </View>
           }
           renderItem={({ item }) => (
@@ -237,6 +277,9 @@ export default function Shop() {
             </View>
           )}
           ListEmptyComponent={
+            cat === "model" && query.length === 0 ? (
+              <ModelsContent embedded />
+            ) : (
             <View style={{ alignItems: "center", paddingTop: 60, gap: 10 }}>
               <Ionicons name="search" size={38} color={c.label2} />
               <Text style={{ color: c.label, fontWeight: "700", fontSize: 17 }}>No matches found</Text>
@@ -250,6 +293,7 @@ export default function Shop() {
                 </Pressable>
               )}
             </View>
+            )
           }
         />
       )}
@@ -273,12 +317,15 @@ const styles = StyleSheet.create({
   title: { fontSize: 25, fontWeight: "700", letterSpacing: -0.4 },
   search: { flexDirection: "row", alignItems: "center", gap: 8, height: 46, borderRadius: 18, paddingHorizontal: 14 },
   input: { flex: 1, fontSize: 14.5, padding: 0 },
-  chip: { height: 32, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
-  cats: { flexDirection: "row", gap: 10 },
-  catGlass: { flexDirection: "column", gap: 6, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  catSquircle: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  filterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  miniChip: { height: 30, paddingHorizontal: 11, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  chip: { height: 36, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  recChip: { flexDirection: "row", alignItems: "center", gap: 5, height: 30, paddingHorizontal: 12, borderRadius: 999 },
+  liveSearchBar: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 9 },
+  liveSearchDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: "#10B981" },
+  cats: { flexDirection: "row", gap: 8, paddingVertical: 4 },
+  catGlass: { flexDirection: "column", gap: 7, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  catSquircle: { width: 38, height: 38, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  filterRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingVertical: 4 },
+  miniChip: { height: 34, paddingHorizontal: 14, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   resetBtn: { marginTop: 4, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },
   topBtnWrap: { position: "absolute", right: 18, bottom: 92, width: 44, height: 44, borderRadius: 22, shadowColor: "#000", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.2, shadowRadius: 10, elevation: 6 },
   topBtn: { flex: 1, alignItems: "center", justifyContent: "center" },

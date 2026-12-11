@@ -18,13 +18,14 @@ import HeroCarousel from "../../components/HeroCarousel";
 import ProductCard, { Product } from "../../components/ProductCard";
 import Reveal from "../../components/Reveal";
 import GlowGoButton from "../../components/GlowGoButton";
+import ShowcaseBento from "../../components/ShowcaseBento";
 import { HERO, LOGIN_SLIDES, QUIZ } from "../../components/banners";
 
 const CATS: { label: string; icon: any; route: string; tint: string }[] = [
   { label: "Filaments", icon: "color-filter-outline", route: "/shop?cat=filament", tint: "#FF521B" },
   { label: "Printers", icon: "print-outline", route: "/shop?cat=printer", tint: "#3B82F6" },
   { label: "3D Pens", icon: "brush-outline", route: "/shop?cat=pen", tint: "#A855F7" },
-  { label: "Models", icon: "cube-outline", route: "/(tabs)/models", tint: "#10B981" },
+  { label: "Models", icon: "cube-outline", route: "/shop?cat=model", tint: "#10B981" },
   { label: "Calculator", icon: "calculator-outline", route: "/filament-calculator", tint: "#F59E0B" },
   { label: "Guide", icon: "flame-outline", route: "/filament-guide", tint: "#EC4899" },
   { label: "Saved", icon: "heart-outline", route: "/saved", tint: "#EF4444" },
@@ -207,29 +208,10 @@ export default function Home() {
               <HeroCarousel />
             </Reveal>
 
-            {/* Apple-style Liquid Glass Quick-Action Scroller */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.glassScroller}
-            >
-              {CATS.map((item) => (
-                <Pressable
-                  key={item.label}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.label}
-                  onPress={() => router.push(item.route as any)}
-                  style={({ pressed }) => [styles.glassTileWrap, pressed && { transform: [{ scale: 0.92 }] }]}
-                >
-                  <LiquidGlass variant="clear" style={styles.glassTile}>
-                    <View style={[styles.glassIconGlow, { backgroundColor: `${item.tint}22` }]}>
-                      <Ionicons name={item.icon} size={22} color={item.tint} />
-                    </View>
-                  </LiquidGlass>
-                  <Text numberOfLines={1} style={[styles.glassTileLbl, { color: c.label }]}>{item.label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            {/* Multi-Column Quick Drawer, Top Materials 5×2, Staggered Deals Bento & Promo Showcase */}
+            <Reveal delay={40}>
+              <ShowcaseBento products={products} />
+            </Reveal>
 
             <View style={isTablet ? { flex: 1, minWidth: 0, gap: 16 } : { gap: 24 }}>
               <Reveal delay={70}>

@@ -9,13 +9,11 @@ import { useLayout } from "../../lib/layout";
 import CartToast from "../../components/CartToast";
 import LiquidGlass from "../../components/LiquidGlass";
 
-const TAB_ICONS: Record<string, { active: any; inactive: any; label: string }> = {
-  index: { active: "home", inactive: "home-outline", label: "Home" },
-  shop: { active: "grid", inactive: "grid-outline", label: "Shop" },
-  models: { active: "cube", inactive: "cube-outline", label: "Models" },
-  community: { active: "trophy", inactive: "trophy-outline", label: "Community" },
-  learn: { active: "book", inactive: "book-outline", label: "Learn" },
-  profile: { active: "person", inactive: "person-outline", label: "Profile" },
+const TAB_ICONS: Record<string, { active: any; inactive: any; label: string; color: string }> = {
+  index: { active: "home", inactive: "home-outline", label: "Home", color: "#FF521B" },
+  shop: { active: "grid", inactive: "grid-outline", label: "Shop", color: "#3B82F6" },
+  community: { active: "trophy", inactive: "trophy-outline", label: "Competition", color: "#F59E0B" },
+  profile: { active: "person", inactive: "person-outline", label: "User", color: "#10B981" },
 };
 
 function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
@@ -23,16 +21,19 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { dockMaxW } = useLayout();
   const [innerW, setInnerW] = useState(0);
-  const count = state.routes.length;
-  const tabW = innerW > 0 ? innerW / count : 0;
+  const visibleRoutes = state.routes.filter((r) => r.name !== "models" && r.name !== "learn");
+  const activeKey = state.routes[state.index]?.key;
+  const focusedIdx = visibleRoutes.findIndex((r) => r.key === activeKey);
+  const count = visibleRoutes.length;
+  const tabW = innerW > 0 && count > 0 ? innerW / count : 0;
 
   const slideX = useRef(new Animated.Value(0)).current;
-  const scales = useRef(state.routes.map((_, i) => new Animated.Value(i === state.index ? 1 : 0))).current;
+  const scales = useRef(visibleRoutes.map((_, i) => new Animated.Value(i === focusedIdx ? 1 : 0))).current;
 
   useEffect(() => {
-    if (tabW > 0) {
+    if (tabW > 0 && focusedIdx >= 0) {
       Animated.spring(slideX, {
-        toValue: state.index * tabW,
+        toValue: focusedIdx * tabW,
         damping: 18,
         stiffness: 180,
         mass: 0.85,
@@ -41,18 +42,19 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
     }
     scales.forEach((anim, i) => {
       Animated.spring(anim, {
-        toValue: i === state.index ? 1 : 0,
+        toValue: i === focusedIdx ? 1 : 0,
         damping: 16,
         stiffness: 200,
         useNativeDriver: true,
       }).start();
     });
-  }, [state.index, tabW, slideX, scales]);
+  }, [focusedIdx, tabW, slideX, scales]);
 
-  const activeCircleBg = dark ? "rgba(255,255,255,0.15)" : "rgba(20,20,24,0.08)";
-  const activeCircleBorder = dark ? "rgba(255,255,255,0.26)" : "rgba(255,255,255,0.75)";
-  const activeIconColor = dark ? "#F7D347" : "#141418";
-  const inactiveIconColor = dark ? "rgba(255,255,255,0.72)" : "rgba(20,20,24,0.62)";
+  const activeRouteName = visibleRoutes[focusedIdx]?.name ?? "index";
+  const activeTint = TAB_ICONS[activeRouteName]?.color ?? "#FF521B";
+  const activeCircleBg = dark ? `${activeTint}28` : `${activeTint}1A`;
+  const activeCircleBorder = dark ? `${activeTint}55` : `${activeTint}40`;
+  const inactiveIconColor = dark ? "rgba(255,255,255,0.72)" : "rgba(20,20,24,0.60)";
 
   return (
     <View
@@ -64,7 +66,7 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
       >
         <View style={st.innerRow} onLayout={(e) => setInnerW(e.nativeEvent.layout.width)}>
           {/* Sliding circular active pill */}
-          {tabW > 0 && (
+          {tabW > 0 && focusedIdx >= 0 && (
             <Animated.View
               pointerEvents="none"
               style={[
@@ -85,10 +87,10 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
             </Animated.View>
           )}
 
-          {state.routes.map((route, i) => {
-            const focused = state.index === i;
-            const meta = TAB_ICONS[route.name] ?? { active: "ellipse", inactive: "ellipse-outline", label: route.name };
-            const scale = scales[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] });
+          {visibleRoutes.map((route, i) => {
+            const focused = focusedIdx === i;
+            const meta = TAB_ICONS[route.name] ?? { active: "ellipse", inactive: "ellipse-outline", label: route.name, color: "#FF521B" };
+            const scale = scales[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
 
             const onPress = () => {
               const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
@@ -104,13 +106,13 @@ function FloatingPillDock({ state, navigation }: BottomTabBarProps) {
                 accessibilityLabel={meta.label}
                 accessibilityState={{ selected: focused }}
                 onPress={onPress}
-                style={st.tab}
+                style={({ pressed }) => [st.tab, pressed && { transform: [{ scale: 0.94 }] }]}
               >
                 <Animated.View style={[st.iconCenter, { transform: [{ scale }] }]}>
                   <Ionicons
                     name={focused ? meta.active : meta.inactive}
-                    size={21}
-                    color={focused ? activeIconColor : inactiveIconColor}
+                    size={22}
+                    color={focused ? meta.color : inactiveIconColor}
                   />
                 </Animated.View>
               </Pressable>
@@ -128,10 +130,10 @@ export default function TabsLayout() {
       <Tabs screenOptions={{ headerShown: false, lazy: true, freezeOnBlur: true }} tabBar={(props) => <FloatingPillDock {...props} />}>
         <Tabs.Screen name="index" options={{ title: "Home" }} />
         <Tabs.Screen name="shop" options={{ title: "Shop" }} />
-        <Tabs.Screen name="models" options={{ title: "Models" }} />
-        <Tabs.Screen name="community" options={{ title: "Community" }} />
-        <Tabs.Screen name="learn" options={{ title: "Learn" }} />
-        <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+        <Tabs.Screen name="models" options={{ href: null, title: "Models" }} />
+        <Tabs.Screen name="community" options={{ title: "Competition" }} />
+        <Tabs.Screen name="learn" options={{ href: null, title: "Learn" }} />
+        <Tabs.Screen name="profile" options={{ title: "User" }} />
       </Tabs>
       <CartToast />
     </View>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { BlurView } from "expo-blur";
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase, inr, exGst } from "../../lib/supabase";
 import { addToCart, useStore, cartCount, toggleSaveP } from "../../lib/store";
 import { useColors } from "../../lib/theme";
+import { shopCategory } from "../../lib/catalog";
 import LiquidGlass from "../../components/LiquidGlass";
 
 type Product = { id: string; name: string; material: string; price: number; regular_price: number | null; image_url: string; category: string };
@@ -26,6 +27,24 @@ function colorOf(name: string) {
   return { label: c, bg: COLOR_HEX[k] || "#9A9AA0" };
 }
 
+const NFIL3D_FILAMENT_EXTRAS: any[] = [
+  "https://nfil3d.com/wp-content/uploads/2024/03/Dimensional-Accuracy-8.jpg",
+  "https://nfil3d.com/wp-content/uploads/2024/03/Printables-8.jpg",
+  require("../../assets/banners/bento-hspla.webp"),
+  require("../../assets/welcome/spool.png"),
+];
+const NFIL3D_PRINTER_EXTRAS: any[] = [
+  require("../../assets/banners/bento-nseries.webp"),
+  require("../../assets/banners/hero-printers.webp"),
+  require("../../assets/banners/login-printers-studio2.webp"),
+  require("../../assets/welcome/printer.png"),
+  "https://nfil3d.com/wp-content/uploads/2026/11/41ae2afd9093cea51b4b9de690c7871b.jpg",
+];
+const NFIL3D_PEN_EXTRAS: any[] = [
+  require("../../assets/banners/bento-3dpen.webp"),
+  require("../../assets/banners/login-pens-studio.webp"),
+];
+
 const REVIEWS = [
   { name: "Aarav P.", date: "2 weeks ago", stars: 5, text: "Prints clean, no stringing. Consistent diameter — dialed in first try." },
   { name: "Meera S.", date: "1 month ago", stars: 4, text: "Great colour and finish. Spool packed well. Will reorder." },
@@ -37,35 +56,82 @@ export default function ProductDetail() {
   const router = useRouter();
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const heroH = Math.min(400, Math.max(260, Math.round(height * 0.44)));
   const count = useStore(cartCount);
   const saved = useStore((s) => s.savedP.includes(String(id)));
   const [p, setP] = useState<Product | null>(null);
   const [family, setFamily] = useState<Product[]>([]);
+  const [wcGallery, setWcGallery] = useState<string[]>([]);
+  const [imgIdx, setImgIdx] = useState(0);
+  const galleryRef = useRef<ScrollView>(null);
   const [qty, setQty] = useState(0);
   const [added, setAdded] = useState(false);
   const [n, setN] = useState(1);
 
   useEffect(() => {
+    let alive = true;
+    setImgIdx(0);
+    setWcGallery([]);
     (async () => {
       const { data } = await supabase.from("products").select("*").eq("id", id).single();
+      if (!alive) return;
       setP(data);
       const { data: st } = await supabase.from("stock").select("quantity").eq("product_id", id).single();
+      if (!alive) return;
       setQty(st?.quantity ?? 0);
       if (data?.category === "filament" && data?.material) {
         const { data: fam } = await supabase
           .from("products").select("id,name,material,price,regular_price,image_url,category")
           .eq("category", "filament").eq("material", data.material).order("name");
-        setFamily((fam as any) ?? []);
+        if (alive) setFamily((fam as any) ?? []);
+      }
+      // Fetch multi-image gallery from nfil3d.com WooCommerce Store API
+      if (data?.name) {
+        try {
+          const q = encodeURIComponent(data.name.split("|")[0].trim());
+          const res = await fetch(`https://nfil3d.com/wp-json/wc/store/v1/products?search=${q}&per_page=5`);
+          if (res.ok) {
+            const list = await res.json();
+            const match = Array.isArray(list)
+              ? list.find((it: any) => it?.name?.toLowerCase().includes(data.name.split("|")[0].trim().toLowerCase())) ?? list[0]
+              : null;
+            const srcs = (match?.images ?? []).map((im: any) => im?.src).filter(Boolean);
+            if (alive && srcs.length > 0) setWcGallery(srcs);
+          }
+        } catch {}
       }
     })();
     const ch = supabase.channel("stock-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "stock", filter: `product_id=eq.${id}` },
         (pl: any) => setQty(pl.new.quantity))
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { alive = false; supabase.removeChannel(ch); };
   }, [id]);
+
+  const gallery = useMemo(() => {
+    if (!p) return [];
+    const items: any[] = [];
+    const seen = new Set<string>();
+    const pushItem = (src: any) => {
+      const k = typeof src === "string" ? src : `local-${src}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        items.push(src);
+      }
+    };
+    if (p.image_url) pushItem(p.image_url);
+    wcGallery.forEach(pushItem);
+    const kind = shopCategory(p);
+    if (kind === "filament") {
+      NFIL3D_FILAMENT_EXTRAS.forEach(pushItem);
+    } else if (kind === "printer") {
+      NFIL3D_PRINTER_EXTRAS.forEach(pushItem);
+    } else if (kind === "pen") {
+      NFIL3D_PEN_EXTRAS.forEach(pushItem);
+    }
+    return items;
+  }, [p, wcGallery]);
 
   const swatches = useMemo(() => family.map((f) => ({ id: f.id, ...colorOf(f.name), on: f.id === id })), [family, id]);
   const colorName = p ? colorOf(p.name).label : "";
@@ -79,9 +145,72 @@ export default function ProductDetail() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
-        {/* image header */}
+        {/* multi-image swipeable gallery header */}
         <View style={[styles.hero, { backgroundColor: c.ph, height: heroH }]}>
-          <Image source={{ uri: p.image_url }} style={styles.heroImg} contentFit="contain" transition={150} />
+          <ScrollView
+            ref={galleryRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const i = Math.round(e.nativeEvent.contentOffset.x / width);
+              setImgIdx(Math.max(0, Math.min(gallery.length - 1, i)));
+            }}
+            style={{ width, height: heroH }}
+          >
+            {gallery.map((src, idx) => (
+              <View key={typeof src === "string" ? src : `slide-${idx}`} style={{ width, height: heroH, alignItems: "center", justifyContent: "center" }}>
+                <Image source={typeof src === "string" ? { uri: src } : src} style={styles.heroImg} contentFit="contain" transition={150} />
+              </View>
+            ))}
+          </ScrollView>
+          {gallery.length > 1 && (
+            <>
+              {imgIdx > 0 && (
+                <Pressable
+                  accessibilityLabel="Previous image"
+                  onPress={() => {
+                    const next = imgIdx - 1;
+                    setImgIdx(next);
+                    galleryRef.current?.scrollTo({ x: next * width, animated: true });
+                  }}
+                  style={[styles.slideArrow, { left: 12 }]}
+                >
+                  <Ionicons name="chevron-back" size={18} color="#141418" />
+                </Pressable>
+              )}
+              {imgIdx < gallery.length - 1 && (
+                <Pressable
+                  accessibilityLabel="Next image"
+                  onPress={() => {
+                    const next = imgIdx + 1;
+                    setImgIdx(next);
+                    galleryRef.current?.scrollTo({ x: next * width, animated: true });
+                  }}
+                  style={[styles.slideArrow, { right: 12 }]}
+                >
+                  <Ionicons name="chevron-forward" size={18} color="#141418" />
+                </Pressable>
+              )}
+              <View style={styles.countPill}>
+                <Text style={styles.countPillT}>{imgIdx + 1} / {gallery.length}</Text>
+              </View>
+              <View style={styles.thumbStrip}>
+                {gallery.map((src, i) => (
+                  <Pressable
+                    key={typeof src === "string" ? src : `thumb-${i}`}
+                    onPress={() => {
+                      setImgIdx(i);
+                      galleryRef.current?.scrollTo({ x: i * width, animated: true });
+                    }}
+                    style={[styles.thumbBox, imgIdx === i && styles.thumbBoxOn]}
+                  >
+                    <Image source={typeof src === "string" ? { uri: src } : src} style={styles.thumbImg} contentFit="cover" />
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
           <GlassBtn c={c} style={{ top: insets.top + 6, left: 16 }} icon="chevron-back" onPress={() => router.back()} />
           <GlassBtn c={c} style={{ top: insets.top + 6, right: 66 }} icon={saved ? "heart" : "heart-outline"} color={saved ? c.heart : undefined} onPress={() => toggleSaveP(p.id)} />
           <View style={{ position: "absolute", top: insets.top + 6, right: 16, width: 42, height: 42 }}>
@@ -203,6 +332,13 @@ function GlassBtn({ c, icon, color, onPress, style }: any) {
 const styles = StyleSheet.create({
   hero: { height: 410, position: "relative", alignItems: "center", justifyContent: "center" },
   heroImg: { width: "80%", height: "78%" },
+  thumbStrip: { position: "absolute", bottom: 10, alignSelf: "center", flexDirection: "row", gap: 6, backgroundColor: "rgba(255,255,255,0.9)", paddingHorizontal: 8, paddingVertical: 5, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(0,0,0,0.08)" },
+  thumbBox: { width: 36, height: 36, borderRadius: 9, overflow: "hidden", borderWidth: 1.5, borderColor: "transparent", backgroundColor: "#FFF" },
+  thumbBoxOn: { borderColor: "#FF521B" },
+  thumbImg: { width: "100%", height: "100%" },
+  slideArrow: { position: "absolute", top: "50%", marginTop: -17, width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.86)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(0,0,0,0.10)", alignItems: "center", justifyContent: "center" },
+  countPill: { position: "absolute", bottom: 14, right: 14, backgroundColor: "rgba(20,20,24,0.72)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  countPillT: { color: "#FFFFFF", fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
   glassBtn: { position: "absolute", width: 42, height: 42, borderRadius: 21, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
   glassInner: { flex: 1, alignItems: "center", justifyContent: "center" },
   cartBadge: { position: "absolute", top: -2, right: -2, minWidth: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
