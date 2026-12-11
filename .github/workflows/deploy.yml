@@ -29,6 +29,9 @@ jobs:
 
   deploy-supabase:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -39,4 +42,4 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           supabase link --project-ref fkxgxmvqkgrecmflsrwm
-          supabase functions deploy woo-sync woo-webhook woo-order-push woo-order-webhook notify-order payu-initiate payu-webhook
+          supabase functions deploy woo-sync woo-webhook woo-order-push woo-order-webhook notify-order payu-initiate payu-webhook --yes
