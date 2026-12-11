@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, Linking } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { supabase, inr } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
@@ -7,6 +7,7 @@ import { useColors } from "../../lib/theme";
 type Order = {
   id: string; order_no: string; created_at: string; status: string; payment_mode: string;
   subtotal_excl_gst: number; gst_amount: number; delivery_fee: number; total: number; gst_included: boolean;
+  tracking_url?: string | null; awb_number?: string | null;
 };
 type Item = { id: string; name: string; price: number; quantity: number };
 
@@ -27,6 +28,19 @@ export default function OrderDetail() {
       setItems((it as any) ?? []);
       setLoading(false);
     })();
+
+    const ch = supabase
+      .channel(`order:${id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders", filter: `id=eq.${id}` },
+        (payload) => setO((prev) => (prev ? { ...prev, ...(payload.new as Order) } : (payload.new as Order)))
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(ch);
+    };
   }, [id]);
 
   if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }}><ActivityIndicator style={{ flex: 1 }} color={c.label} /></View>;
@@ -62,6 +76,18 @@ export default function OrderDetail() {
               </View>
             ))}
           </View>
+          {(o.awb_number || o.tracking_url) && (
+            <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.sep, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={{ color: c.label2, fontSize: 12 }}>
+                {o.awb_number ? `AWB: ${o.awb_number}` : "Shipment Tracking"}
+              </Text>
+              {o.tracking_url && (
+                <Pressable onPress={() => Linking.openURL(o.tracking_url!)}>
+                  <Text style={{ color: c.accent, fontWeight: "700", fontSize: 13 }}>Track Package →</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
         </View>
 
         <View>

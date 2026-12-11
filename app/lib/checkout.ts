@@ -54,7 +54,35 @@ export async function createOrder(args: {
   await Promise.all(
     cart.map((c) => supabase.rpc("decrement_stock", { p_product: c.id, p_qty: c.qty }))
   );
+
+  // Best-effort automation: push confirmed COD orders to WooCommerce + send notifications
+  if (payMethod === "cod") {
+    void syncOrderAutomation(order.id as string, address, user.user?.email);
+  }
   return { id: order.id as string, total: order.total as number };
+}
+
+/** Fire-and-forget WooCommerce order push + email/WhatsApp notification. */
+export async function syncOrderAutomation(orderId: string, address?: any, email?: string) {
+  try {
+    const { data: sess } = await supabase.auth.getSession();
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${sess.session?.access_token ?? ""}`,
+    };
+    await Promise.allSettled([
+      fetch(`${FN_BASE}/woo-order-push`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ orderId, address }),
+      }),
+      fetch(`${FN_BASE}/notify-order`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ orderId, email, phone: address?.phone, event: "order_placed" }),
+      }),
+    ]);
+  } catch {}
 }
 
 /**
