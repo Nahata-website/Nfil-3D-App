@@ -5,7 +5,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { supabase } from "../lib/supabase";
 import { hydrate, useStore } from "../lib/store";
 import { installFonts, useAppFonts } from "../lib/fonts";
-import WelcomeOverlay from "../components/WelcomeOverlay";
 import type { Session } from "@supabase/supabase-js";
 
 installFonts();
@@ -25,7 +24,6 @@ export default function RootLayout() {
   const [fadeBg, setFadeBg] = useState("#FFFFFF");
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true);
   const segments = useSegments();
   const router = useRouter();
 
@@ -103,7 +101,6 @@ export default function RootLayout() {
         <Stack.Screen name="login" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
       </Stack>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: fadeBg, opacity: fade, zIndex: 99 }]} />
-      {showWelcome && <WelcomeOverlay onDone={() => setShowWelcome(false)} />}
     </View>
   );
 }
