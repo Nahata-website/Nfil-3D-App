@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Animated, View, Text, Pressable, StyleSheet } from "react-native";
+import { Animated, View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -40,7 +40,8 @@ export default function ProductCard({ p, stock }: { p: Product; stock?: number }
 
   return (
     <Pressable
-      accessibilityRole="button"
+      // Web: no <button> role, since the card holds its own buttons (nested <button> is invalid HTML).
+      accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       accessibilityLabel={`${p.name}, ${inr(exGst(p.price))}`}
       style={({ pressed }) => [
         styles.card,
