@@ -20,22 +20,15 @@ import { useColors, useIsDark } from "../lib/theme";
 import LiquidGlass from "../components/LiquidGlass";
 import { HERO, LOGIN_SLIDES } from "../components/banners";
 
+// Login hero: filament imagery only (no printers / 3D pens).
 const AUTH_SLIDES = [
-  {
-    key: "updates",
-    tag: "NEW UPDATES",
-    title: "Print India Challenge & N2 Drops",
-    sub: "Weekly Top 10 winners & ₹1,10,100 prizes",
-    image: require("../assets/banners/login-printers-studio2.webp"),
-    pos: "center" as const,
-  },
   {
     key: "explore",
     tag: "EXPLORE NFIL3D",
-    title: "Filaments, 3D Pens & STL Files",
+    title: "Premium PLA+ Filaments",
     sub: "111+ materials & free community models",
-    image: require("../assets/banners/login-pens-studio.webp"),
-    pos: "top" as const,
+    image: require("../assets/banners/bento-hspla.webp"),
+    pos: "center" as const,
   },
 ];
 
@@ -260,6 +253,7 @@ export default function Login() {
           </Pressable>
         </LiquidGlass>
 
+        {AUTH_SLIDES.length > 1 && (
         <View style={st.slideDots} pointerEvents="box-none">
           <LiquidGlass variant="clear" style={st.slideDotsPill}>
             {AUTH_SLIDES.map((s, i) => (
@@ -277,6 +271,7 @@ export default function Login() {
             ))}
           </LiquidGlass>
         </View>
+        )}
       </View>
 
       <ScrollView
