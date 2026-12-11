@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "./supabase";
+import { fetchSheetStock, withSheetStock } from "./sheetStock";
 
 // Where each catalog item belongs in the app.
 // The website files many filaments under ranges like "Premium HS PLA+" or
@@ -91,10 +92,14 @@ export async function fetchCatalog(onStale?: (snap: CatalogSnapshot) => void, fo
             .select("id,name,material,price,regular_price,image_url,category")
             .order("name"),
           supabase.from("stock").select("product_id,quantity"),
+          fetchSheetStock(force),
         ]);
         const snap: CatalogSnapshot = {
           products: (p as any[]) ?? memCatalog?.products ?? [],
-          stock: s ? Object.fromEntries(s.map((r: any) => [r.product_id, r.quantity])) : memCatalog?.stock ?? {},
+          // Daily stock sheet wins over Supabase/WooCommerce for every product it lists.
+          stock: withSheetStock(
+            s ? Object.fromEntries(s.map((r: any) => [r.product_id, r.quantity])) : memCatalog?.stock ?? {}
+          ),
         };
         memCatalog = snap;
         memAt = Date.now();

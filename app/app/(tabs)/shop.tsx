@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { supabase } from "../../lib/supabase";
+import { fetchSheetStock, sheetQty, withSheetStock } from "../../lib/sheetStock";
 import { useColors } from "../../lib/theme";
 import { useLayout } from "../../lib/layout";
 import Header, { HEADER_H } from "../../components/Header";
@@ -52,11 +53,19 @@ export default function Shop() {
       setStock(fresh.stock);
       setLoading(false);
     });
+    // Website (Supabase) stock changes arrive live; the daily sheet still wins for products it lists.
     const ch = supabase.channel("stock")
       .on("postgres_changes", { event: "*", schema: "public", table: "stock" },
-        (payload: any) => setStock((prev) => ({ ...prev, [payload.new.product_id]: payload.new.quantity })))
+        (payload: any) => setStock((prev) => ({
+          ...prev,
+          [payload.new.product_id]: sheetQty(payload.new.product_id) ?? payload.new.quantity,
+        })))
       .subscribe();
-    return () => { alive = false; supabase.removeChannel(ch); };
+    // Re-read the stock sheet every 5 min while the Shop is open.
+    const poll = setInterval(() => {
+      fetchSheetStock(true).then(() => { if (alive) setStock((prev) => withSheetStock(prev)); });
+    }, 5 * 60_000);
+    return () => { alive = false; clearInterval(poll); supabase.removeChannel(ch); };
   }, []);
 
   const list = useMemo(() => {

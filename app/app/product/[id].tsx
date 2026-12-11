@@ -9,6 +9,7 @@ import { supabase, inr, exGst } from "../../lib/supabase";
 import { addToCart, useStore, cartCount, toggleSaveP } from "../../lib/store";
 import { useColors } from "../../lib/theme";
 import { shopCategory } from "../../lib/catalog";
+import { fetchSheetStock, sheetQty } from "../../lib/sheetStock";
 import LiquidGlass from "../../components/LiquidGlass";
 
 type Product = { id: string; name: string; material: string; price: number; regular_price: number | null; image_url: string; category: string };
@@ -77,9 +78,13 @@ export default function ProductDetail() {
       const { data } = await supabase.from("products").select("*").eq("id", id).single();
       if (!alive) return;
       setP(data);
-      const { data: st } = await supabase.from("stock").select("quantity").eq("product_id", id).single();
+      const [{ data: st }] = await Promise.all([
+        supabase.from("stock").select("quantity").eq("product_id", id).single(),
+        fetchSheetStock(),
+      ]);
       if (!alive) return;
-      setQty(st?.quantity ?? 0);
+      // Daily stock sheet wins for products it lists.
+      setQty(sheetQty(String(id)) ?? st?.quantity ?? 0);
       if (data?.category === "filament" && data?.material) {
         const { data: fam } = await supabase
           .from("products").select("id,name,material,price,regular_price,image_url,category")
@@ -104,7 +109,7 @@ export default function ProductDetail() {
     })();
     const ch = supabase.channel("stock-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "stock", filter: `product_id=eq.${id}` },
-        (pl: any) => setQty(pl.new.quantity))
+        (pl: any) => setQty(sheetQty(String(id)) ?? pl.new.quantity))
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [id]);

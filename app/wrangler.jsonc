@@ -2,8 +2,20 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nfil3d-app",
   "compatibility_date": "2026-12-07",
+  "main": "./worker/index.js",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // /api/* must reach the worker instead of the SPA fallback
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Daily stock sheet: "STOCK - 3D FILAMENTS AND PRINTERS" > "1 KG NETT" (shared by link)
+    "STOCK_SHEET_ID": "1WIc_lam8BqLtWtfPj_KBHbQGaKeKfgrZZV5MlA2df9w",
+    "STOCK_SHEET_GID": "1539382598",
+    // Public (anon/publishable) values, same as the app bundle ships with
+    "SUPABASE_URL": "https://fkxgxmvqkgrecmflsrwm.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_qc36EpE-pMjEe0GhjPxH6g_mDN1BpEP"
   }
 }
