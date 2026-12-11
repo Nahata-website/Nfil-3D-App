@@ -3,7 +3,7 @@
 // product it lists, so these numbers override Supabase/WooCommerce stock.
 import { Platform } from "react-native";
 
-const ORIGIN = "https://nfil3d-app.lava-planet.workers.dev";
+const ORIGIN = "https://nfil3d-app.graphics-nahata.workers.dev";
 // On the deployed site use same-origin; native apps and local dev hit the live worker.
 const ENDPOINT =
   Platform.OS === "web" && typeof location !== "undefined" && location.origin === ORIGIN
