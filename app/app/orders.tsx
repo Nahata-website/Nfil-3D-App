@@ -16,7 +16,11 @@ export default function Orders() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("orders").select("id,order_no,created_at,status,total,payment_mode").order("created_at", { ascending: false });
+      // "My orders" = only this user's orders (admins can read all orders; they use the Admin Console for those).
+      const { data: u } = await supabase.auth.getUser();
+      const { data } = u.user
+        ? await supabase.from("orders").select("id,order_no,created_at,status,total,payment_mode").eq("user_id", u.user.id).order("created_at", { ascending: false })
+        : { data: [] as any[] };
       setOrders(data ?? []);
       setLoading(false);
     })();
