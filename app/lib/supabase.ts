@@ -2,6 +2,7 @@ import "react-native-url-polyfill/auto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 
 const url = Constants.expoConfig?.extra?.supabaseUrl as string;
 const anon = Constants.expoConfig?.extra?.supabaseAnonKey as string;
@@ -12,7 +13,8 @@ export const supabase = createClient(url, anon, {
     storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // Web: pick up the session Google/email links return in the URL. Native apps handle it via deep links.
+    detectSessionInUrl: Platform.OS === "web",
   },
 });
 

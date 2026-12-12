@@ -1,5 +1,5 @@
-// Order placement + PayU hand-off. Talks to Supabase + the edge functions.
-import { Linking } from "react-native";
+// Order placement + Cashfree hand-off. Talks to Supabase + the edge functions.
+import { Linking, Platform } from "react-native";
 import Constants from "expo-constants";
 import { supabase, GST_RATE } from "./supabase";
 import { CartLine } from "./store";
@@ -15,7 +15,7 @@ export async function createOrder(args: {
   deliveryFee: number;
   payMethod: "upi" | "card" | "cod";
   address: any;
-  discount?: number;        // bank offer shown at checkout; PayU confirms it at payment
+  discount?: number;        // display only — the server computes the amount actually charged
   offerId?: string | null;
 }): Promise<PlacedOrder> {
   const { cart, gstOn, deliveryFee, payMethod, address, discount = 0 } = args;
@@ -24,7 +24,7 @@ export async function createOrder(args: {
   const total = Math.max(0, exSub + gst + deliveryFee - discount);
 
   const { data: user } = await supabase.auth.getUser();
-  const mode = payMethod === "cod" ? "cod" : "payu";
+  const mode = payMethod === "cod" ? "cod" : "cashfree";
   const { data: order, error } = await supabase
     .from("orders")
     .insert({
@@ -48,12 +48,9 @@ export async function createOrder(args: {
     price: c.price,
     quantity: c.qty,
   }));
-  await supabase.from("order_items").insert(items);
-
-  // decrement live stock for each line (RPC enforces no-oversell)
-  await Promise.all(
-    cart.map((c) => supabase.rpc("decrement_stock", { p_product: c.id, p_qty: c.qty }))
-  );
+  // Prices, totals and (for COD) stock are set by the database, never trusted from the app.
+  const { error: itemsError } = await supabase.from("order_items").insert(items);
+  if (itemsError) throw itemsError;
 
   // Best-effort automation: push confirmed COD orders to WooCommerce + send notifications
   if (payMethod === "cod") {
@@ -85,23 +82,32 @@ export async function syncOrderAutomation(orderId: string, address?: any, email?
   } catch {}
 }
 
+/** Web address of this app (where pay.html is served). */
+const WEB_ORIGIN = "https://nfil3d-app.graphics-nahata.workers.dev";
+
 /**
- * Start a PayU hosted-checkout payment for an existing order.
- * The edge function computes the amount + hash server-side (never trust the client),
- * returns the PayU action URL + fields; we open PayU's hosted page.
- * Deploy `payu-initiate` and set PayU keys for this to return a live URL.
+ * Start a Cashfree hosted-checkout payment for an existing pending order.
+ * The `cashfree` edge function computes the amount server-side and returns a
+ * payment session; pay.html opens Cashfree's checkout with it. After paying,
+ * Cashfree sends the customer back to /order/<id> (payment verified server-side).
  */
-export async function startPayU(orderId: string): Promise<void> {
+export async function startCashfree(orderId: string, address?: any): Promise<void> {
   const { data: sess } = await supabase.auth.getSession();
-  const res = await fetch(`${FN_BASE}/payu-initiate`, {
+  const res = await fetch(`${FN_BASE}/cashfree/create`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${sess.session?.access_token ?? ""}`,
     },
-    body: JSON.stringify({ order_id: orderId }),
+    body: JSON.stringify({ orderId, address }),
   });
-  if (!res.ok) throw new Error("PayU not ready (deploy payu-initiate + set keys)");
-  const { payment_url } = await res.json();
-  if (payment_url) await Linking.openURL(payment_url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.payment_session_id) {
+    throw new Error(data.error || "Online payment is not available right now. Please choose Cash on Delivery.");
+  }
+  const payUrl =
+    `${Platform.OS === "web" ? "" : WEB_ORIGIN}/pay.html` +
+    `?session=${encodeURIComponent(data.payment_session_id)}&mode=${data.mode === "production" ? "production" : "sandbox"}`;
+  if (Platform.OS === "web" && typeof window !== "undefined") window.location.assign(payUrl);
+  else await Linking.openURL(payUrl);
 }
