@@ -23,4 +23,4 @@ jobs:
         run: |
           supabase link --project-ref fkxgxmvqkgrecmflsrwm
           supabase functions deploy woo-sync woo-order-push notify-order payu-initiate --yes
-          supabase functions deploy woo-webhook woo-order-webhook payu-webhook --no-verify-jwt --yes
+          supabase functions deploy woo-webhook woo-order-webhook payu-webhook cashfree --no-verify-jwt --yes
