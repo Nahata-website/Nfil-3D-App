@@ -28,8 +28,14 @@ if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     }
   };
-  supabase.auth.getSession().then(stripAuthHash); // resolves after the URL session is processed
-  supabase.auth.onAuthStateChange(() => setTimeout(stripAuthHash, 0));
+  // Run after supabase-js has read the URL, and again once the router has finished
+  // its first navigation (expo-router re-applies the initial URL during startup).
+  supabase.auth.getSession().then(() => {
+    stripAuthHash();
+    setTimeout(stripAuthHash, 800);
+    setTimeout(stripAuthHash, 2500);
+  });
+  supabase.auth.onAuthStateChange(() => setTimeout(stripAuthHash, 800));
 }
 
 export const GST_RATE = 0.18;
