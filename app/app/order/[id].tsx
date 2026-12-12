@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Pressable, Linki
 import { Stack, useLocalSearchParams } from "expo-router";
 import { supabase, inr } from "../../lib/supabase";
 import { useColors } from "../../lib/theme";
+import { clearCart } from "../../lib/store";
 
 type Order = {
   id: string; order_no: string; created_at: string; status: string; payment_mode: string;
@@ -14,11 +15,17 @@ type Item = { id: string; name: string; price: number; quantity: number };
 const STEPS = ["pending", "paid", "packed", "shipped", "delivered"];
 
 export default function OrderDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, payment } = useLocalSearchParams<{ id: string; payment?: string }>();
   const c = useColors();
   const [o, setO] = useState<Order | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Back from Cashfree checkout with a confirmed payment: empty the local cart.
+  useEffect(() => {
+    // Only when arriving straight from checkout (payment param), never when browsing old orders.
+    if (payment && (payment === "success" || o?.status === "paid")) clearCart();
+  }, [payment, o?.status]);
 
   useEffect(() => {
     (async () => {
