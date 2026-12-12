@@ -59,10 +59,11 @@ export default function Profile() {
       const md: any = u.user?.user_metadata ?? {};
       setAccount({ name: md.full_name ?? md.name ?? "", photo: md.avatar_url ?? md.picture ?? null });
       if (!u.user || u.user.is_anonymous) return;
-      const { data } = await supabase.from("profiles").select("points,is_admin").single();
+      // Filter by id: admins can read every profile, so an unfiltered .single() would fail for them.
+      const { data } = await supabase.from("profiles").select("points,is_admin").eq("id", u.user.id).maybeSingle();
       setPts(data?.points ?? 0);
       setIsAdmin(Boolean(data?.is_admin));
-      const { count } = await supabase.from("orders").select("id", { count: "exact", head: true });
+      const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("user_id", u.user.id);
       setOrders(count ?? 0);
     })();
   }, []);
