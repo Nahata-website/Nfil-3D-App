@@ -12,7 +12,7 @@ installFonts();
 // Guests see the Sign in screen again this long after they last closed it.
 // They can always skip it. Not shown mid-purchase or while editing details.
 export const SIGN_IN_REMINDER_MS = 90_000;
-const NO_REMINDER = ["login", "cart", "checkout", "address", "edit-profile", "success"];
+const NO_REMINDER = ["login", "reset-password", "cart", "checkout", "payment", "success", "orders", "order", "address", "edit-profile", "product"];
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Auth gate: send signed-out users to /login, signed-in users to the tabs.

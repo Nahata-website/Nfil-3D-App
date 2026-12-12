@@ -9,6 +9,7 @@ import {
   ScrollView,
   ActivityIndicator,
   useWindowDimensions,
+  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,6 +20,8 @@ import { supabase } from "../lib/supabase";
 import { useColors, useIsDark } from "../lib/theme";
 import LiquidGlass from "../components/LiquidGlass";
 import { HERO, LOGIN_SLIDES } from "../components/banners";
+
+const WEB_ORIGIN = "https://nfil3d-app.graphics-nahata.workers.dev";
 
 // Login hero: filament imagery only (no printers / 3D pens).
 const AUTH_SLIDES = [
@@ -111,7 +114,16 @@ export default function Login() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (error) return notify(error.message);
+    if (error) {
+      const m = error.message.toLowerCase();
+      if (m.includes("invalid login credentials")) {
+        return notify("Wrong email or password. If you joined with Google, tap the Google button, or use Forgot password? to set a new one.");
+      }
+      if (m.includes("email not confirmed")) {
+        return notify("Please confirm your email first — open the link we sent you, then log in.");
+      }
+      return notify(error.message);
+    }
   }
 
   async function signUpEmail() {
@@ -127,6 +139,11 @@ export default function Login() {
     });
     setBusy(false);
     if (error) return notify(error.message);
+    // Supabase returns a user with no identities when the email is already registered.
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      setMode("login");
+      return notify("An account with this email already exists. Log in, or tap Forgot password? to reset it.");
+    }
     if (!data.session) {
       notify("Account created! Check your email to confirm, then log in.", true);
       setMode("login");
@@ -137,10 +154,12 @@ export default function Login() {
     if (!email.trim()) return notify("Enter your email first to reset your password.");
     setMsg(null);
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${WEB_ORIGIN}/reset-password`,
+    });
     setBusy(false);
     if (error) return notify(error.message);
-    notify("Password reset link sent to your email.", true);
+    notify("If this email has an account, a reset link is on its way. Check your inbox and spam folder.", true);
   }
 
   async function sendOtp() {
@@ -163,7 +182,10 @@ export default function Login() {
 
   async function oauth(provider: "google" | "apple") {
     setMsg(null);
-    const { error } = await supabase.auth.signInWithOAuth({ provider });
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : WEB_ORIGIN },
+    });
     if (error) notify(`Enable ${provider} sign-in in Supabase Auth to use it.`);
   }
 

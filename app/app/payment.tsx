@@ -11,6 +11,7 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Platform,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { inr } from "../lib/supabase";
 import { useColors } from "../lib/theme";
 import { clearCart } from "../lib/store";
-import { startPayU } from "../lib/checkout";
+import { startCashfree } from "../lib/checkout";
 
 const UPI_APPS = [
   { key: "gpay", label: "GPay" },
@@ -153,11 +154,17 @@ export default function PaymentScreen() {
     try {
       if (mode !== "cod" && !orderId.startsWith("NFIL-")) {
         try {
-          await startPayU(orderId);
+          await startCashfree(orderId);
           setProcessing(false);
           return;
         } catch {
-          // Fall through to in-app payment confirmation when PayU edge function is not configured
+          // Never show "paid" when no payment happened. Keep the order and let the customer switch to COD.
+          Animated.spring(slideX, { toValue: 0, damping: 14, stiffness: 180, useNativeDriver: true }).start();
+          const msg = "UPI and card payments are not live yet. Please go back and choose Cash on Delivery to place your order.";
+          if (Platform.OS === "web") window.alert(msg); // Alert.alert does nothing on web
+          else Alert.alert("Online payment unavailable", msg);
+          router.back();
+          return;
         }
       }
       setConfirmedGreen(true);

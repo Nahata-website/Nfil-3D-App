@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet, Switch, Alert, ActivityIndicator } from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet, Switch, Alert, ActivityIndicator, Platform } from "react-native";
 import { useRouter, Stack } from "expo-router";
 import { inr } from "../lib/supabase";
 import { useStore, exSubtotal, gstAmount, grandTotal, toggleGst, clearCart, cartCount } from "../lib/store";
 import { useColors } from "../lib/theme";
-import { createOrder, startPayU } from "../lib/checkout";
+import { createOrder, startCashfree } from "../lib/checkout";
 import { Ionicons } from "@expo/vector-icons";
 import { BANK_OFFERS, offerDiscount, offerSummary } from "../lib/offers";
 
@@ -49,16 +49,17 @@ export default function Checkout() {
     if (!cart.length) return;
     setBusy(true);
     try {
-      let orderId = `NFIL-${Math.floor(100000 + Math.random() * 900000)}`;
-      try {
-        const order = await createOrder({ cart, gstOn, deliveryFee: fee, payMethod: pay, address: ADDRESS, discount, offerId: discount ? offerId : null });
-        if (order?.id) orderId = order.id;
-      } catch {
-        // Allow guest/demo checkout to proceed to next payment step
+      const order = await createOrder({ cart, gstOn, deliveryFee: fee, payMethod: pay, address: ADDRESS, discount, offerId: discount ? offerId : null });
+      if (pay === "cod") {
+        router.push({ pathname: "/payment", params: { id: order.id, total: String(total), mode: pay } });
+      } else {
+        // UPI / card / netbanking / wallets: Cashfree hosted checkout. Cart is cleared once payment is confirmed.
+        await startCashfree(order.id, ADDRESS);
       }
-      router.push({ pathname: "/payment", params: { id: orderId, total: String(total), mode: pay } });
     } catch (e: any) {
-      Alert.alert("Order failed", e.message ?? "Something went wrong");
+      const msg = e?.message ?? "Something went wrong";
+      if (Platform.OS === "web" && typeof window !== "undefined") window.alert(msg); // Alert.alert is a no-op on web
+      else Alert.alert("Order failed", msg);
     } finally { setBusy(false); }
   }
 
