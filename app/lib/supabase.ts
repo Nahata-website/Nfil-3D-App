@@ -18,6 +18,20 @@ export const supabase = createClient(url, anon, {
   },
 });
 
+// Web: after Google sign-in or an email link, Supabase returns the session in the URL
+// (#access_token=...). Once supabase-js has read it, remove it from the address bar so
+// tokens never end up in screenshots, shared links or browser history.
+if (Platform.OS === "web" && typeof window !== "undefined") {
+  const stripAuthHash = () => {
+    const h = window.location.hash;
+    if (h && /access_token=|refresh_token=|error_description=/.test(h)) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+  };
+  supabase.auth.getSession().then(stripAuthHash); // resolves after the URL session is processed
+  supabase.auth.onAuthStateChange(() => setTimeout(stripAuthHash, 0));
+}
+
 export const GST_RATE = 0.18;
 export const inr = (n: number) =>
   "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
