@@ -7,11 +7,25 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Who may call this: the backend (service-role key), the order's owner, or an admin.
+async function authorize(req: Request, sb: any, ownerId: string | null) {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (token && svc && token === svc) return { ok: true, service: true, user: null as any };
+  if (!token) return { ok: false, service: false, user: null as any };
+  const { data } = await sb.auth.getUser(token);
+  const user = data?.user;
+  if (!user) return { ok: false, service: false, user: null as any };
+  if (ownerId && user.id === ownerId) return { ok: true, service: false, user };
+  const { data: p } = await sb.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+  return { ok: Boolean(p?.is_admin), service: false, user };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { orderId, address } = await req.json();
+    const { orderId, address: bodyAddress } = await req.json();
     if (!orderId) {
       return new Response(JSON.stringify({ error: "orderId is required" }), {
         status: 400,
@@ -37,6 +51,21 @@ Deno.serve(async (req) => {
       });
     }
 
+    const auth = await authorize(req, sb, order.user_id);
+    if (!auth.ok) {
+      return new Response(JSON.stringify({ error: "Not allowed" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    // Only confirmed orders go to WooCommerce: COD placed, or online payment verified.
+    if (order.status !== "cod_confirmed" && order.status !== "paid") {
+      return new Response(JSON.stringify({ error: `Order is ${order.status}; only confirmed orders are pushed.` }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (order.woo_order_id) {
       return new Response(
         JSON.stringify({ ok: true, woo_order_id: order.woo_order_id, already_synced: true }),
@@ -54,6 +83,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    const address: any = bodyAddress ?? order.shipping_address ?? null;
     const fullName = String(address?.name || "NFIL3D Customer").trim();
     const parts = fullName.split(/\s+/);
     const firstName = parts[0] || "NFIL3D";
@@ -67,8 +97,9 @@ Deno.serve(async (req) => {
       }));
 
     const wooPayload = {
-      payment_method: order.payment_mode === "cod" ? "cod" : "payu",
-      payment_method_title: order.payment_mode === "cod" ? "Cash on Delivery (App)" : "PayU (App)",
+      payment_method: order.payment_mode === "cod" ? "cod" : order.payment_mode,
+      payment_method_title:
+        order.payment_mode === "cod" ? "Cash on Delivery (App)" : order.payment_mode === "cashfree" ? "Cashfree (App)" : "PayU (App)",
       set_paid: order.status === "paid",
       status: order.status === "paid" || order.status === "cod_confirmed" ? "processing" : "pending",
       billing: {
